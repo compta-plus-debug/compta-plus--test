@@ -1,7 +1,7 @@
 // ═══ MODULE ═══
 // @module Mode hors ligne
-// @depends —
-// @exports HL_EVT, _hlNetBadUntil, hlCacheAll, hlCachePut, hlClearCache, hlKeys, hlMeta, hlNetDown
+// @depends supabase, clearMembershipCache, oflLoad
+// @exports HL_EVT, _hlNetBadUntil, deconnexionSecurisee, hlCacheAll, hlCachePut, hlClearCache, hlKeys, hlMeta, hlNetDown, hlNbEnAttente
 //   hlOffline, hlOfflineAllowed, hlOfflineSession, hlOfflineWhyNot, hlOverlay, hlPendAll
 //   hlPendDel, hlPendMark, hlPinMark, hlPinValid, hlSaveMeta
 // ═══ FIN DE L'EN-TÊTE ═══
@@ -82,6 +82,28 @@ async function hlClearCache() {
   for (const k of await hlKeys("cache:")) await hlDelK(k);
   try { localStorage.removeItem(HL_META_KEY); } catch (e) { /* ignoré */ }
   hlPinClear();
+}
+// Nombre d'opérations non envoyées sur cet appareil (ventes en file + modifications en attente).
+async function hlNbEnAttente() {
+  let n = 0;
+  try { n += (await hlKeys("pend:")).length; } catch (e) { /* ignoré */ }
+  try { if (typeof oflLoad === "function") n += oflLoad().length; } catch (e) { /* ignoré */ }
+  return n;
+}
+// Déconnexion sûre : aucune donnée non envoyée n'est jamais effacée.
+// - rien en attente : on efface le cache local de l'entreprise sur cet appareil ;
+// - quelque chose en attente : confirmation, et tout est conservé pour la prochaine connexion.
+async function deconnexionSecurisee() {
+  let n = 0;
+  try { n = await hlNbEnAttente(); } catch (e) { n = 0; }
+  if (n > 0) {
+    const ok = window.confirm(n + " vente(s) ou modification(s) ne sont pas encore envoyées.\n\nSi vous vous déconnectez maintenant, elles restent sur cet appareil et seront envoyées à votre prochaine connexion. Continuer ?");
+    if (!ok) return;
+  } else {
+    try { await hlClearCache(); } catch (e) { /* ignoré */ }
+  }
+  clearMembershipCache();
+  supabase.auth.signOut();
 }
 function hlSaveMeta(membership) {
   try {

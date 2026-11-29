@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Application principale
-// @depends APP_VERSION, AchatModule, AdminMfaEnforcer, AdminModule, AgriModule, AnnouncementsBanner
+// @depends APP_VERSION, AchatModule, deconnexionSecurisee, AdminMfaEnforcer, AdminModule, AgriModule, AnnouncementsBanner
 //   BZ_ACCOUNTS, Boxes, BtpModule, CRMModule, CURRENT_CURRENCY, CabinetSpace, CaisseBanqueModule
 //   CentreDeGestionModule, ComingSoon, ComptaModule, CreditCard, DEFAULT_ACCOUNTS, DEFAULT_CLIENTS
 //   DEFAULT_PRODUCTS, DEFAULT_SETTINGS, DEFAULT_SUPPLIERS, DEFAULT_USERS, Dashboard, EcolesModule
@@ -2029,7 +2029,7 @@ function App() {
           <Lock size={28} className="mx-auto mb-3" style={{ color: "#A6432F" }} />
           <div className="display text-xl mb-2" style={{ color: "#152238" }}>Connexion refusée</div>
           <p className="text-sm mb-5 text-left" style={{ color: "#7A7460" }}>{sanitizeUserMessage(membershipError)}</p>
-          <button onClick={() => { clearMembershipCache(); setMembershipError(null); supabase.auth.signOut(); }}
+          <button onClick={() => { setMembershipError(null); deconnexionSecurisee(); }}
             className="w-full py-2.5 rounded text-sm text-white" style={{ background: "#152238" }}>
             Se déconnecter et réessayer
           </button>
@@ -2055,7 +2055,7 @@ function App() {
           <p className="text-sm mb-4" style={{ color: "#7A7460" }}>{info[1]}</p>
           <div className="text-xs mb-4 p-2 rounded" style={{ background: "#F3EFE3", color: "#152238", overflowWrap: "anywhere" }}>Votre adresse : <b>{cabinetRow.owner_email}</b></div>
           <button onClick={() => window.location.reload()} className="w-full py-2 rounded text-sm text-white" style={{ background: "#152238" }}>Actualiser</button>
-          <button onClick={() => { clearMembershipCache(); supabase.auth.signOut(); }} className="w-full text-center text-xs underline mt-3" style={{ color: "#8A8370" }}>Se déconnecter</button>
+          <button onClick={() => { deconnexionSecurisee(); }} className="w-full text-center text-xs underline mt-3" style={{ color: "#8A8370" }}>Se déconnecter</button>
         </div>
       </div>
     );
@@ -2072,7 +2072,7 @@ function App() {
           <input value={cabForm.city} onChange={(e) => setCabForm({ ...cabForm, city: e.target.value })} data-testid="cab-city" placeholder="Ville" className="w-full border rounded px-3 py-2 text-sm mb-4" style={{ borderColor: "#DDD6C4" }} />
           <button data-testid="cab-submit" onClick={submitCabinet} disabled={cabSubmitting} className="w-full py-2 rounded text-sm text-white" style={{ background: "#5B3FA0", opacity: cabSubmitting ? 0.6 : 1 }}>{cabSubmitting ? "Envoi…" : "Envoyer ma demande"}</button>
           <button onClick={() => setWelcomeMode("entreprise")} className="w-full text-center text-xs underline mt-3" style={{ color: "#8A8370" }}>← Je veux plutôt créer une entreprise</button>
-          <button onClick={() => { clearMembershipCache(); supabase.auth.signOut(); }} className="w-full text-center text-xs underline mt-2" style={{ color: "#8A8370" }}>Se déconnecter</button>
+          <button onClick={() => { deconnexionSecurisee(); }} className="w-full text-center text-xs underline mt-2" style={{ color: "#8A8370" }}>Se déconnecter</button>
         </div>
       </div>
     );
@@ -2129,7 +2129,7 @@ function App() {
           <button data-testid="go-cabinet" onClick={() => setWelcomeMode("cabinet")} className="w-full text-center text-xs underline mt-3" style={{ color: "#5B3FA0" }}>
             Vous êtes un cabinet d'expertise comptable ? Inscrire mon cabinet
           </button>
-          <button onClick={() => { clearMembershipCache(); supabase.auth.signOut(); }} className="w-full text-center text-xs underline mt-3" style={{ color: "#8A8370" }}>
+          <button onClick={() => { deconnexionSecurisee(); }} className="w-full text-center text-xs underline mt-3" style={{ color: "#8A8370" }}>
             Ce n'est pas mon compte — se déconnecter
           </button>
         </div>
@@ -2165,7 +2165,7 @@ function App() {
       window.location.reload();
     };
     if (companyPickOptions.length >= 2 && companyPickOptions.every((o) => o.isAccountant)) {
-      return <CabinetSpace options={companyPickOptions} onOpen={pickCompany} showToast={showToast} onSignOut={() => { clearMembershipCache(); supabase.auth.signOut(); }} />;
+      return <CabinetSpace options={companyPickOptions} onOpen={pickCompany} showToast={showToast} onSignOut={() => { deconnexionSecurisee(); }} />;
     }
     return (
       <div className="min-h-screen flex items-center justify-center p-4" style={{ background: "#152238", fontFamily: "'Source Sans Pro', 'Inter', sans-serif" }}>
@@ -2191,7 +2191,7 @@ function App() {
               </button>
             ))}
           </div>
-          <button onClick={() => { clearMembershipCache(); supabase.auth.signOut(); }}
+          <button onClick={() => { deconnexionSecurisee(); }}
             className="mt-6 text-xs underline block" style={{ color: "#8A97B5" }}>
             Se déconnecter
           </button>
@@ -2218,7 +2218,7 @@ function App() {
             <MessageCircle size={15} /> Contacter le support
             {helpUnread > 0 && <span className="text-xs px-1.5 rounded-full" style={{ background: "#D9756B" }}>{helpUnread}</span>}
           </button>
-          <button onClick={() => { clearMembershipCache(); supabase.auth.signOut(); }}
+          <button onClick={() => { deconnexionSecurisee(); }}
             className="text-xs underline" style={{ color: "#8A8370" }}>
             Se déconnecter
           </button>
@@ -2306,7 +2306,7 @@ function App() {
             className="w-full py-2.5 rounded text-sm text-white mb-3" style={{ background: "#152238", opacity: pinLockUntil > Date.now() ? 0.5 : 1 }}>
             {pinChecking ? "Vérification…" : pinLockUntil > Date.now() ? "Bloqué temporairement" : "Valider"}
           </button>
-          <button onClick={() => { clearMembershipCache(); supabase.auth.signOut(); }}
+          <button onClick={() => { deconnexionSecurisee(); }}
             className="text-xs underline" style={{ color: "#8A8370" }}>
             Se déconnecter
           </button>
@@ -2444,7 +2444,7 @@ function App() {
             ))}
           </div>
 
-          <button onClick={() => { clearMembershipCache(); supabase.auth.signOut(); }}
+          <button onClick={() => { deconnexionSecurisee(); }}
             className="mt-6 text-xs underline block" style={{ color: "#8A97B5" }}>
             Se déconnecter
           </button>
@@ -2611,7 +2611,7 @@ function App() {
             <button onClick={() => setPlatformLanding(true)} className="underline block font-medium" style={{ color: "#C9A24B" }}>
               ← Tableau de bord général
             </button>
-            <button onClick={() => { clearMembershipCache(); supabase.auth.signOut(); }} className="underline block mt-1" style={{ color: "#8A97B5" }}>
+            <button onClick={() => { deconnexionSecurisee(); }} className="underline block mt-1" style={{ color: "#8A97B5" }}>
               Se déconnecter
             </button>
           </div>
@@ -2624,7 +2624,7 @@ function App() {
             </button>
             <span className="display text-lg" style={{ color: "#EFE9DD" }}>Compta+</span>
           </div>
-          <button onClick={() => { clearMembershipCache(); supabase.auth.signOut(); }} className="text-xs underline" style={{ color: "#8A97B5" }}>
+          <button onClick={() => { deconnexionSecurisee(); }} className="text-xs underline" style={{ color: "#8A97B5" }}>
             Se déconnecter
           </button>
         </div>
@@ -2805,7 +2805,7 @@ function App() {
               {" · "}
               <a href="support.html" target="_blank" rel="noopener" className="underline">Support</a>
           </div>
-          <button onClick={() => { clearMembershipCache(); supabase.auth.signOut(); }} className="mt-1 underline block" style={{ color: "#8A97B5" }}>
+          <button onClick={() => { deconnexionSecurisee(); }} className="mt-1 underline block" style={{ color: "#8A97B5" }}>
             Se déconnecter
           </button>
         </div>
@@ -2814,7 +2814,7 @@ function App() {
 
       {showSecurityPanel && <SecurityPanel onClose={() => setShowSecurityPanel(false)} showToast={showToast} />}
       <AnnouncementsBanner />
-      <AdminMfaEnforcer role={role} settings={settings} showToast={showToast} onSignOut={() => { clearMembershipCache(); supabase.auth.signOut(); }} />
+      <AdminMfaEnforcer role={role} settings={settings} showToast={showToast} onSignOut={() => { deconnexionSecurisee(); }} />
       {showHelpCenter && <HelpCenterChat onClose={() => { setShowHelpCenter(false); refreshHelpCounters(); }} />}
       {role === "Administrateur" && secteurs.ok && !secteurs.locked && !secteursSkip && !needsWelcome && !isBlocked && secteursDroits(secteurs, { planTier, groupId, planStatus }).inclus && active !== "superadmin" && active !== "centredegestion" && active !== "groupdashboard" && (
         <SecteursChoixModal companyId={secteurs.companyId} showToast={showToast} onClose={() => setSecteursSkip(true)} onSaved={() => loadSecteursInfo(secteurs.companyId).then(setSecteurs)} />
@@ -2880,7 +2880,7 @@ function App() {
             onEnterCurrentCompany={() => setActive("dashboard")}
             onJumpToModule={(m) => setActive(m)}
             onBackToPlatform={() => setPlatformLanding(true)}
-            onSignOut={() => { clearMembershipCache(); supabase.auth.signOut(); }}
+            onSignOut={() => { deconnexionSecurisee(); }}
           />
         )}
         <div
