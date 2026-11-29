@@ -1,7 +1,7 @@
 // ═══ MODULE ═══
 // @module Mode hors ligne
-// @depends supabase, clearMembershipCache, oflLoad
-// @exports HL_EVT, _hlNetBadUntil, deconnexionSecurisee, hlCacheAll, hlCachePut, hlClearCache, hlKeys, hlMeta, hlNetDown, hlNbEnAttente
+// @depends supabase, clearMembershipCache, oflLoad, _membership
+// @exports HL_EVT, _hlNetBadUntil, deconnexionSecurisee, hlCacheAll, hlCachePut, hlClearCache, hlKeys, hlMeta, hlNetDown, hlDetailEnAttente
 //   hlOffline, hlOfflineAllowed, hlOfflineSession, hlOfflineWhyNot, hlOverlay, hlPendAll
 //   hlPendDel, hlPendMark, hlPinMark, hlPinValid, hlSaveMeta
 // ═══ FIN DE L'EN-TÊTE ═══
@@ -83,21 +83,28 @@ async function hlClearCache() {
   try { localStorage.removeItem(HL_META_KEY); } catch (e) { /* ignoré */ }
   hlPinClear();
 }
-// Nombre d'opérations non envoyées sur cet appareil (ventes en file + modifications en attente).
-async function hlNbEnAttente() {
-  let n = 0;
-  try { n += (await hlKeys("pend:")).length; } catch (e) { /* ignoré */ }
-  try { if (typeof oflLoad === "function") n += oflLoad().length; } catch (e) { /* ignoré */ }
-  return n;
+// Éléments non envoyés pour l'entreprise CONNECTÉE uniquement (pas ceux d'autres entreprises de l'appareil).
+async function hlDetailEnAttente() {
+  const cid = (typeof _membership !== "undefined" && _membership && _membership.companyId) || null;
+  let cats = [];
+  if (cid) {
+    try { cats = (await hlKeys(`pend:${cid}:`)).map((k) => k.slice(`pend:${cid}:`.length)); } catch (e) { cats = []; }
+  }
+  let fichier = 0;
+  try { if (typeof oflLoad === "function") fichier = oflLoad().length; } catch (e) { fichier = 0; }
+  return { cats, fichier, total: cats.length + fichier };
 }
 // Déconnexion sûre : aucune donnée non envoyée n'est jamais effacée.
 // - rien en attente : on efface le cache local de l'entreprise sur cet appareil ;
 // - quelque chose en attente : confirmation, et tout est conservé pour la prochaine connexion.
 async function deconnexionSecurisee() {
-  let n = 0;
-  try { n = await hlNbEnAttente(); } catch (e) { n = 0; }
-  if (n > 0) {
-    const ok = window.confirm(n + " vente(s) ou modification(s) ne sont pas encore envoyées.\n\nSi vous vous déconnectez maintenant, elles restent sur cet appareil et seront envoyées à votre prochaine connexion. Continuer ?");
+  let d = { cats: [], fichier: 0, total: 0 };
+  try { d = await hlDetailEnAttente(); } catch (e) { d = { cats: [], fichier: 0, total: 0 }; }
+  if (d.total > 0) {
+    const lignes = [];
+    if (d.fichier > 0) lignes.push(d.fichier + " vente(s) hors ligne");
+    if (d.cats.length > 0) lignes.push("modifications non envoyées : " + d.cats.join(", "));
+    const ok = window.confirm(lignes.join("\n") + "\n\nSi vous vous déconnectez maintenant, elles restent sur cet appareil et seront envoyées à votre prochaine connexion. Continuer ?");
     if (!ok) return;
   } else {
     try { await hlClearCache(); } catch (e) { /* ignoré */ }
