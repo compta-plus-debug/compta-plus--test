@@ -151,8 +151,21 @@ async function oflSyncAll(ctx) {
       try {
         // 1. vrai numéro de facture
         if (!it.numberReal) {
-          const { data: n, error } = await oflTimeout(ctx.supabase.rpc("next_invoice_number", { target_company_id: companyId }), 12000);
-          if (error) throw error;
+          // Même clé que lors de la vente : si la première demande a abouti, le même numéro est renvoyé.
+          // Réessai automatique (3 tentatives) en cas de délai, au lieu d'attendre une action manuelle.
+          const cleNum = it.numKey || it.qid;
+          let n = null, derniereErreur = null;
+          for (let tent = 0; tent < 3 && n === null; tent++) {
+            try {
+              const { data, error } = await oflTimeout(ctx.supabase.rpc("next_invoice_number_idem", { target_company_id: companyId, request_key: cleNum }), 12000);
+              if (error) throw error;
+              n = data;
+            } catch (eNum) {
+              derniereErreur = eNum;
+              await new Promise((r) => setTimeout(r, 2000 * (tent + 1)));
+            }
+          }
+          if (n === null) throw derniereErreur || new Error("numérotation impossible");
           it = oflPatch(it.qid, { provNumber: it.provNumber || it.number, number: (ctx.invoicePrefix || "F") + String(n).padStart(4, "0"), numberReal: true });
         }
         // 2. stock : vérifié et décrémenté de façon atomique côté base (une seule fois)
