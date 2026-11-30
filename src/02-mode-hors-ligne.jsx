@@ -103,7 +103,7 @@ async function deconnexionSecurisee() {
   if (d.total > 0) {
     const lignes = [];
     if (d.fichier > 0) lignes.push(d.fichier + " vente(s) hors ligne");
-    if (d.cats.length > 0) lignes.push("modifications non envoyées : " + d.cats.join(", "));
+    if (d.cats.length > 0) lignes.push("Des modifications ne sont pas encore envoyées au serveur.");
     const ok = window.confirm(lignes.join("\n") + "\n\nSi vous vous déconnectez maintenant, elles restent sur cet appareil et seront envoyées à votre prochaine connexion. Continuer ?");
     if (!ok) return;
   } else {

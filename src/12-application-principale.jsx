@@ -800,6 +800,11 @@ function App() {
         // les données peuvent sembler enregistrées à l'écran alors qu'elles ne le sont pas
         // réellement côté serveur, avec un risque de perte définitive à la déconnexion.
         console.error(`Erreur d'enregistrement (${category})`, e);
+        // Contenu identique à ce que le serveur possède déjà : aucune modification réelle à conserver.
+        // On n'affiche ni bannière ni avertissement de déconnexion pour rien.
+        let dejaSurServeur = false;
+        try { dejaSurServeur = serverSnapshotRef.current[category] !== undefined && JSON.stringify(value) === JSON.stringify(serverSnapshotRef.current[category]); } catch (e1) { dejaSurServeur = false; }
+        if (dejaSurServeur) return;
         // Les modifications restent sur cet appareil (même après fermeture) jusqu'à la prochaine synchronisation réussie.
         try {
           const cidKo = _membership && _membership.companyId;
