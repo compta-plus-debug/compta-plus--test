@@ -1313,8 +1313,10 @@ function App() {
         setInvoices((prev) => (prev.some((i) => i.id === fin.invoice.id) ? prev : [...prev, fin.invoice]));
       },
       confirm: async (fin) => {
-        for (let i = 0; i < 10; i++) {
-          await new Promise((r) => setTimeout(r, 1500));
+        // Fenêtre portée à ~60 s : l'enregistrement serveur est asynchrone et peut dépasser 15 s
+        // (cause probable des ventes restées « en attente » après reconnexion).
+        for (let i = 0; i < 30; i++) {
+          await new Promise((r) => setTimeout(r, 2000));
           try {
             const [a, b] = await Promise.all([window.storage.get("compta-invoices"), window.storage.get("compta-entries")]);
             const inv = dataOf(a), ent = dataOf(b);
