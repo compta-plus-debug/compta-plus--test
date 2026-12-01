@@ -136,12 +136,15 @@ function oflTimeout(promise, ms) {
 }
 const oflCompanyId = async () => (_membership && _membership.companyId) || (await oflTimeout(resolveMembership(), 6000)).companyId;
 let _oflSyncing = false;
+let _oflSyncDebut = 0;
 async function oflSyncAll(ctx) {
-  if (_oflSyncing) return { skipped: true };
+  // Verrou de sécurité : une synchronisation bloquée depuis plus de 90 s ne doit plus empêcher les suivantes.
+  if (_oflSyncing && Date.now() - _oflSyncDebut < 90000) return { skipped: true };
   if (typeof navigator !== "undefined" && navigator.onLine === false) return { offline: true };
   try { if (ctx.resetMs) oflPurgeBefore(ctx.resetMs()); } catch (e) { /* ignoré */ }
   if (oflLoad().length === 0) return { done: 0, failed: 0, conflicts: 0 };
   _oflSyncing = true;
+  _oflSyncDebut = Date.now();
   let done = 0, failed = 0, conflicts = 0;
   try {
     const companyId = (typeof _membership !== "undefined" && _membership && _membership.companyId) || (await oflTimeout(ctx.resolveMembership(), 8000)).companyId;

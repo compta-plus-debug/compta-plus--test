@@ -1308,7 +1308,10 @@ function App() {
     const ctx = {
       resolveMembership, supabase, unwrap: unwrapVersioned,
       storageGet: (k) => window.storage.get(k),
-      refreshStock: async () => { await refreshCategoryFromServer("products", setProducts); await refreshCategoryFromServer("movements", setMovements); },
+      refreshStock: async () => {
+        // Délai maximal : un réseau sans accès ne doit jamais bloquer la synchronisation.
+        await Promise.race([(async () => { await refreshCategoryFromServer("products", setProducts); await refreshCategoryFromServer("movements", setMovements); })(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 10000))]);
+      },
       applyLocalStock: (it) => {
         setProducts((prev) => prev.map((p) => { const l = (it.stockLines || []).find((x) => x.productId === p.id); return l ? { ...p, stock: Math.max(0, (Number(p.stock) || 0) - l.qty) } : p; }));
         setMovements((prev) => [...prev, ...(it.stockLines || []).map((l) => ({ id: uid(), invoiceId: it.invId, date: it.date, createdAt: new Date().toISOString(), productId: l.productId, productName: l.name, type: "sortie", qty: l.qty, reason: `Vente ${it.number}` }))]);
@@ -1323,7 +1326,7 @@ function App() {
         for (let i = 0; i < 30; i++) {
           await new Promise((r) => setTimeout(r, 2000));
           try {
-            const [a, b] = await Promise.all([window.storage.get("compta-invoices"), window.storage.get("compta-entries")]);
+            const [a, b] = await Promise.race([Promise.all([window.storage.get("compta-invoices"), window.storage.get("compta-entries")]), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 8000))]);
             const inv = dataOf(a), ent = dataOf(b);
             if (Array.isArray(inv) && inv.some((x) => x.id === fin.invoice.id) && fin.entries.every((e) => Array.isArray(ent) && ent.some((x) => x.id === e.id))) return true;
           } catch (e) { /* nouvel essai */ }
