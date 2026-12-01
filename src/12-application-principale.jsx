@@ -11,7 +11,7 @@
 //   ServicesModule, Smartphone, StockModule, SuperAdminModule, TransportModule, UpgradeModal
 //   VENDEUR_WRITABLE_CATEGORIES, VenteModule, X, _backNavStack, _membership, allowedModulesFor
 //   asstScan, asstScanBlocs, bkBuildFile, bkDownload, chooseCompany, clearMembershipCache
-//   computeBalances, computeKpis, dlog, fbEnregistrerContact, fbTelValide, fetchBillingTarif
+//   computeBalances, computeKpis, diagDetail, diagSignaler, dlog, fbEnregistrerContact, fbTelValide, fetchBillingTarif
 //   fetchHtgPerUsd, forgetCompanyChoice, friendlyError, genInviteToken, hlCacheAll, hlCachePut
 //   hlKeys, hlMeta, hlNetDown, hlOffline, hlOverlay, hlPendAll, hlPendDel, hlPendMark, hlPinMark
 //   hlPinValid, hlSaveMeta, invoicePrefix, invokeEdgeFunction, loadSecteursInfo, logClientError
@@ -805,6 +805,7 @@ function App() {
         let dejaSurServeur = false;
         try { dejaSurServeur = serverSnapshotRef.current[category] !== undefined && JSON.stringify(value) === JSON.stringify(serverSnapshotRef.current[category]); } catch (e1) { dejaSurServeur = false; }
         if (dejaSurServeur) return;
+        diagSignaler("sauvegarde", "erreur", "Échec d'enregistrement : " + category, { categorie: category, contenu_identique_serveur: false }, e);
         // Les modifications restent sur cet appareil (même après fermeture) jusqu'à la prochaine synchronisation réussie.
         try {
           const cidKo = _membership && _membership.companyId;

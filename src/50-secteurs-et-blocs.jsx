@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Secteurs et blocs
-// @depends Plus, friendlyError, supabase, useEffect, useState
+// @depends Plus, diagDetail, diagSignaler, friendlyError, supabase, useEffect, useState
 // @exports SECTEURS_CATALOGUE, SecteursChoixModal, SecteursGestionPanel, loadSecteursInfo, secteursDroits
 // ═══ FIN DE L'EN-TÊTE ═══
 // Blocs par secteur d'activité (étape 1 : le socle).
@@ -95,6 +95,7 @@ function SecteursChoixModal({ companyId, onSaved, onClose, showToast }) {
       const { data, error } = await supabase.from("companies").update({ sectors: sel, sectors_locked: true }).eq("id", companyId).select("sectors").maybeSingle();
       if (error || !data) {
         const msg = friendlyError(error, "Ce choix n'a pas pu être enregistré. Réessayez ; si le problème continue, contactez le support.");
+        diagSignaler("secteurs", "erreur", "Enregistrement des secteurs refusé par le serveur", { entreprise: companyId, nb_secteurs: sel.length, secteurs: sel.join(",") }, error || { message: "aucune ligne mise à jour (réponse vide)" });
         setErreur(msg); showToast(msg); setSaving(false); return;
       }
       showToast("Vos secteurs sont enregistrés.");

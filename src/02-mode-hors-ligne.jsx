@@ -1,10 +1,55 @@
 // ═══ MODULE ═══
 // @module Mode hors ligne
-// @depends supabase, clearMembershipCache, oflLoad, _membership
+// @depends APP_VERSION, supabase, clearMembershipCache, oflLoad, _membership
 // @exports HL_EVT, _hlNetBadUntil, deconnexionSecurisee, hlCacheAll, hlCachePut, hlClearCache, hlKeys, hlMeta, hlNetDown, hlDetailEnAttente
 //   hlOffline, hlOfflineAllowed, hlOfflineSession, hlOfflineWhyNot, hlOverlay, hlPendAll
-//   hlPendDel, hlPendMark, hlPinMark, hlPinValid, hlSaveMeta
+//   hlPendDel, hlPendMark, hlPinMark, hlPinValid, hlSaveMeta, diagDetail, diagSignaler
 // ═══ FIN DE L'EN-TÊTE ═══
+// ── Diagnostic silencieux (contrôle de conformité) ─────────────────────────
+// Enregistre dans error_logs, sans rien afficher à l'utilisateur, les défaillances et anomalies
+// techniques, avec le détail brut nécessaire à leur correction. Aucune donnée métier (noms, montants,
+// contenu des ventes) : uniquement identifiants, codes et messages techniques. Ne casse jamais l'application.
+const _diagCompteur = {};
+function diagDetail(err) {
+  const d = {};
+  try {
+    if (!err) return d;
+    if (err.name) d.nom = String(err.name);
+    if (err.message) d.message = String(err.message).slice(0, 500);
+    if (err.code) d.code = String(err.code);
+    if (err.details) d.details = String(err.details).slice(0, 300);
+    if (err.hint) d.hint = String(err.hint).slice(0, 300);
+    if (err.status) d.statut_http = err.status;
+  } catch (e) { /* ignoré */ }
+  return d;
+}
+function diagSignaler(categorie, niveau, resume, contexte, err) {
+  try {
+    const cle = categorie + "|" + String(resume).slice(0, 120);
+    _diagCompteur[cle] = (_diagCompteur[cle] || 0) + 1;
+    if (_diagCompteur[cle] > 3) return; // anti-inondation : 3 occurrences par session et par type
+    const detail = Object.assign({
+      navigateur_en_ligne: typeof navigator !== "undefined" ? navigator.onLine : null,
+      ecran: typeof window !== "undefined" ? (window.location.hash || window.location.pathname) : null,
+      occurrence_session: _diagCompteur[cle],
+    }, contexte || {}, diagDetail(err));
+    let cid = null, email = null;
+    try { cid = (_membership && _membership.companyId) || null; email = (_membership && _membership.email) || null; } catch (e) { /* ignoré */ }
+    supabase.from("error_logs").insert({
+      message: String(resume).slice(0, 2000),
+      stack: err && err.stack ? String(err.stack).slice(0, 4000) : null,
+      url: window.location.href,
+      app_version: APP_VERSION,
+      user_email: email,
+      company_id: cid,
+      user_agent: navigator.userAgent,
+      categorie,
+      niveau,
+      contexte: detail,
+    }).then(() => {}, () => {});
+  } catch (e) { /* le diagnostic ne doit jamais faire planter l'application */ }
+}
+
 // ── Chantier H : hors-ligne étendu ──────────────────────────────────────────
 // 1) Cache local (IndexedDB) de la dernière version connue de chaque catégorie de données.
 // 2) Journal des modifications NON synchronisées : quand une sauvegarde échoue (pas de réseau),
