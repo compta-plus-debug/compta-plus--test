@@ -15,7 +15,7 @@
 //   fetchHtgPerUsd, forgetCompanyChoice, friendlyError, genInviteToken, hlCacheAll, hlCachePut
 //   hlKeys, hlMeta, hlNetDown, hlOffline, hlOverlay, hlPendAll, hlPendDel, hlPendMark, hlPinMark
 //   hlPinValid, hlSaveMeta, invoicePrefix, invokeEdgeFunction, loadSecteursInfo, logClientError
-//   monthLabel, oflIsNetworkError, oflLoad, oflSyncAll, oflTimeout, perfMarkMount, perfMarkReady
+//   monthLabel, oflDiagSet, oflIsNetworkError, oflLoad, oflSyncAll, oflTimeout, perfMarkMount, perfMarkReady
 //   pjTraceText, resolveMembership, roleLabel, ruleRefusalMessage, sanitizeUserMessage
 //   sealEntries, secteursDroits, supabase, tarifPrixUsd, todayStr, uid, unwrapVersioned
 //   useBackNav, useEffect, useMemo, useState
@@ -1301,12 +1301,12 @@ function App() {
   // --- Vente hors ligne : synchronisation automatique de la file locale (voir oflSyncAll) ---
   const [oflCount, setOflCount] = useState(() => oflLoad().length);
   const runOflSyncRef = React.useRef(null);
-  const runOflSync = async () => {
-    if (!loaded) return;
-    if (!["invoices", "entries", "products", "movements"].every((c) => loadedCategoriesRef.current[c])) return;
+  const runOflSync = async (source) => {
+    if (!loaded) { oflDiagSet(source, "application pas encore chargée"); return; }
+    if (!["invoices", "entries", "products", "movements"].every((c) => loadedCategoriesRef.current[c])) { oflDiagSet(source, "données de l'entreprise pas encore chargées"); return; }
     const dataOf = (res) => (res && res.value ? unwrapVersioned(JSON.parse(res.value)).data : null);
     const ctx = {
-      resolveMembership, supabase, unwrap: unwrapVersioned,
+      source, resolveMembership, supabase, unwrap: unwrapVersioned,
       storageGet: (k) => window.storage.get(k),
       refreshStock: async () => {
         // Délai maximal : un réseau sans accès ne doit jamais bloquer la synchronisation.
@@ -1368,15 +1368,15 @@ function App() {
   runOflSyncRef.current = runOflSync;
   useEffect(() => {
     const upd = () => setOflCount(oflLoad().length);
-    const onOnline = () => setTimeout(() => runOflSyncRef.current && runOflSyncRef.current(), 1500);
-    const manual = () => runOflSyncRef.current && runOflSyncRef.current();
+    const onOnline = () => setTimeout(() => runOflSyncRef.current && runOflSyncRef.current("retour du réseau"), 1500);
+    const manual = () => runOflSyncRef.current && runOflSyncRef.current("bouton");
     window.addEventListener(OFL_EVT, upd); window.addEventListener("online", onOnline); window.addEventListener("compta-plus-ofl-sync", manual);
     return () => { window.removeEventListener(OFL_EVT, upd); window.removeEventListener("online", onOnline); window.removeEventListener("compta-plus-ofl-sync", manual); };
   }, []);
   useEffect(() => {
     if (!loaded || oflCount === 0) return;
-    const first = setTimeout(() => runOflSyncRef.current && runOflSyncRef.current(), 800);
-    const id = setInterval(() => { if (navigator.onLine !== false) runOflSyncRef.current && runOflSyncRef.current(); }, 30000);
+    const first = setTimeout(() => runOflSyncRef.current && runOflSyncRef.current("démarrage"), 800);
+    const id = setInterval(() => { if (navigator.onLine !== false) runOflSyncRef.current && runOflSyncRef.current("minuterie"); }, 30000);
     return () => { clearTimeout(first); clearInterval(id); };
   }, [loaded, oflCount]);
   const currentValues = () => ({

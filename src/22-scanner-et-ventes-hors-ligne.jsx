@@ -3,7 +3,7 @@
 // @depends X, _membership, fmt, friendlyError, resolveMembership, sanitizeUserMessage, useEffect
 //   useState
 // @exports BarcodeScannerModal, OFL_EVT, OflPanel, oflClear, oflCompanyId, oflEnqueue, oflFinal
-//   oflIsNetworkError, oflLoad, oflProvisionalNumber, oflReserved, oflSyncAll, oflTimeout
+//   oflDiagSet, oflDiagTexte, oflIsNetworkError, oflLoad, oflProvisionalNumber, oflReserved, oflSyncAll, oflTimeout
 // ═══ FIN DE L'EN-TÊTE ═══
 // Fenêtre de scan de code-barres/QR via la caméra du téléphone/ordinateur. Utilise la
 // bibliothèque html5-qrcode chargée en CDN (window.Html5Qrcode). Appelle onScan(code) dès
@@ -137,10 +137,18 @@ function oflTimeout(promise, ms) {
 const oflCompanyId = async () => (_membership && _membership.companyId) || (await oflTimeout(resolveMembership(), 6000)).companyId;
 let _oflSyncing = false;
 let _oflSyncDebut = 0;
+// Diagnostic affiché sous la liste : dernière tentative de synchronisation, son origine et son résultat.
+let _oflDiag = null;
+function oflDiagSet(source, txt) { _oflDiag = { at: Date.now(), src: source || "inconnue", txt }; try { oflNotify(); } catch (e) { /* ignoré */ } }
+function oflDiagTexte() {
+  if (!_oflDiag) return "";
+  const h = new Date(_oflDiag.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  return "Dernière tentative (" + _oflDiag.src + ") à " + h + " : " + _oflDiag.txt;
+}
 async function oflSyncAll(ctx) {
   // Verrou de sécurité : une synchronisation bloquée depuis plus de 90 s ne doit plus empêcher les suivantes.
-  if (_oflSyncing && Date.now() - _oflSyncDebut < 90000) return { skipped: true };
-  if (typeof navigator !== "undefined" && navigator.onLine === false) return { offline: true };
+  if (_oflSyncing && Date.now() - _oflSyncDebut < 90000) { oflDiagSet(ctx && ctx.source, "ignorée : une synchronisation était déjà en cours"); return { skipped: true }; }
+  if (typeof navigator !== "undefined" && navigator.onLine === false) { oflDiagSet(ctx && ctx.source, "réseau indisponible"); return { offline: true }; }
   try { if (ctx.resetMs) oflPurgeBefore(ctx.resetMs()); } catch (e) { /* ignoré */ }
   if (oflLoad().length === 0) return { done: 0, failed: 0, conflicts: 0 };
   _oflSyncing = true;
@@ -215,6 +223,7 @@ async function oflSyncAll(ctx) {
     }
   } catch (e) { failed++; }
   finally { _oflSyncing = false; oflNotify(); }
+  oflDiagSet(ctx && ctx.source, "terminée : " + done + " réussie(s), " + failed + " en échec" + (conflicts ? ", " + conflicts + " à vérifier" : ""));
   return { done, failed, conflicts };
 }
 
@@ -244,6 +253,7 @@ function OflPanel({ queue, offline, syncing, onSync, onPrint, onDiscard, canEdit
               </tbody>
             </table>
           </div>
+          {oflDiagTexte() && <div className="text-xs mt-2" style={{ color: "#7A7460" }} data-ofl="diag">{oflDiagTexte()}</div>}
           {!offline && <button className="mt-2 px-3 py-1 rounded text-xs" style={{ background: "#152238", color: "#fff", opacity: syncing ? 0.6 : 1 }} data-ofl="sync" disabled={syncing} onClick={onSync}>{syncing ? "Synchronisation…" : "Synchroniser maintenant"}</button>}
         </div>
       )}
