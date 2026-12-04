@@ -1039,7 +1039,7 @@ function AdminModule({
                   if (sys === "tca" && currency === "EUR") setCurrency("HTG");
                 }}
                 className="w-full border rounded px-2 py-1.5 text-sm mt-1" style={{ borderColor: "#DDD6C4" }}>
-                <option value="tca">TCA — Taxe sur le Chiffre d'Affaires (Haïti, 10 %, non déductible)</option>
+                <option value="tca">TCA — Taxe sur le Chiffre d'Affaires (Haïti, 10 %, déductible à 90 % de la TCA collectée)</option>
                 <option value="aucune">Aucune taxe</option>
               </select>
               <p className="text-xs mt-1" style={{ color: "#A39C87" }}>{TAX_SYSTEMS[taxForm.taxSystem]?.description}</p>

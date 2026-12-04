@@ -157,7 +157,7 @@ const ASSET_CATEGORIES = [
 ];
 
 const TAX_SYSTEMS = {
-  tca: { label: "TCA", defaultRate: 10, description: "Taxe sur le Chiffre d'Affaires (Haïti) — taxe sur ventes/services, supportée par le consommateur final ; la taxe payée aux fournisseurs est déductible (art. 187)" },
+  tca: { label: "TCA", defaultRate: 10, description: "Taxe sur le Chiffre d'Affaires (Haïti) — taxe sur ventes/services, supportée par le consommateur final ; la taxe payée aux fournisseurs est déductible dans la limite de 90 % de la TCA collectée (DGI)" },
   aucune: { label: "Aucune taxe", defaultRate: 0, description: "Aucune taxe appliquée aux ventes" },
 };
 

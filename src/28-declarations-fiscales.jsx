@@ -147,7 +147,7 @@ function DeclarationTCAPanel({ invoices, settings, defaultYear, defaultMonth, en
         ["L2", "Abattement", "", fmt(ABATTEMENT)],
         ["L3", "Montant de la base imposable", "", fmt(baseImposable)],
         ["L4", MINIMUM > 0 ? `Montant de la TCA (minimum ${fmt(MINIMUM)} HTG)` : "Montant de la TCA", "10%", fmt(montantTCA)],
-        ["L5", "TCA déductible sur achats du mois (art. 187)", "", fmt(tcaDeductibleMois)],
+        ["L5", "TCA déductible sur achats du mois (limite 90 % de la TCA collectée)", "", fmt(tcaDeductibleMois)],
         ["L6", "Crédit de TCA reporté des mois précédents (art. 188)", "", fmt(creditReporte)],
         ["L7", "TCA nette due (L4 - L5 - L6)", "", fmt(tcaNette)],
         ["", "Crédit à reporter sur le mois suivant", "", fmt(creditAReporter)],

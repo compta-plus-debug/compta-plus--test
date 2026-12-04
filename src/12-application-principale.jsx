@@ -971,7 +971,7 @@ function App() {
                 if (!d) return d;
                 let r = d;
                 if (r.taxSystem === "tva" || r.taxSystem === "iva") r = { ...r, taxSystem: "aucune" };
-                if (r.taxAccount === "405") r = { ...r, taxAccount: "405" };
+                if (r.taxAccount === "445") r = { ...r, taxAccount: "405" };
                 return r;
               };
               const migratedData = category === "settings" ? migreParametres(data) : data;
