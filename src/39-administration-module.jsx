@@ -1037,10 +1037,8 @@ function AdminModule({
                   const sys = e.target.value;
                   setTaxForm({ ...taxForm, taxSystem: sys, taxRate: TAX_SYSTEMS[sys].defaultRate });
                   if (sys === "tca" && currency === "EUR") setCurrency("HTG");
-                  if (sys === "iva" && currency === "EUR") setCurrency("MXN");
                 }}
                 className="w-full border rounded px-2 py-1.5 text-sm mt-1" style={{ borderColor: "#DDD6C4" }}>
-                <option value="iva">IVA — Impuesto al Valor Agregado (Mexique, déductible sur achats)</option>
                 <option value="tca">TCA — Taxe sur le Chiffre d'Affaires (Haïti, 10 %, non déductible)</option>
                 <option value="aucune">Aucune taxe</option>
               </select>
@@ -1063,13 +1061,6 @@ function AdminModule({
                     </select>
                   </div>
                 </div>
-                {taxForm.taxSystem === "iva" && (
-                  <label className="flex items-center gap-2 text-xs mb-4" style={{ color: "#8A8370" }}>
-                    <input type="checkbox" checked={taxForm.taxDeductibleOnPurchases}
-                      onChange={(e) => setTaxForm({ ...taxForm, taxDeductibleOnPurchases: e.target.checked })} />
-                    IVA déductible sur les achats (mécanisme de crédit de taxe)
-                  </label>
-                )}
               </>
             )}
 
