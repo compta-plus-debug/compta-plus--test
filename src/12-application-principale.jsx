@@ -187,6 +187,7 @@ function App() {
       ]),
       { code: "6811", name: "Dotations aux amortissements des immobilisations", type: "Charge" },
       { code: "404", name: "Fournisseurs d'immobilisations", type: "Passif" },
+      { code: "405", name: "T.C.A. à payer", type: "Passif" },
       { code: "178", name: "T.C.A à récupérer", type: "Actif" },
       { code: "431", name: "Charges sociales et fiscales à payer", type: "Passif" },
       { code: "4081", name: "Fournisseurs — Factures non parvenues", type: "Passif" },
@@ -198,7 +199,16 @@ function App() {
       { code: "6815", name: "Dotations aux provisions pour risques", type: "Charge" },
       { code: "7815", name: "Reprises sur provisions pour risques", type: "Produit" },
     ].filter((a) => !accounts.some((existing) => existing.code === a.code));
-    if (missing.length > 0) setAccounts((prev) => [...prev, ...missing]);
+    // Anciens codes TCA (IVA/TCA) : le 445 et le 4456 restent dans le plan pour les
+    // écritures déjà passées, mais sont renommés « ancien code » (aucune écriture modifiée).
+    const legacyNames = { "445": "Taxe collectée — ancien code (écritures antérieures)", "4456": "Taxe déductible — ancien code (écritures antérieures)" };
+    const legacyToRename = accounts.some((a) => legacyNames[a.code] && a.name !== legacyNames[a.code]);
+    if (missing.length > 0 || legacyToRename) {
+      setAccounts((prev) => [
+        ...prev.map((a) => (legacyNames[a.code] ? { ...a, name: legacyNames[a.code] } : a)),
+        ...missing,
+      ]);
+    }
   }, [loaded]);
   // Suit, catégorie par catégorie, si le CHARGEMENT initial a vraiment réussi. Tant
   // qu'une catégorie n'est pas confirmée chargée, sa sauvegarde automatique reste
