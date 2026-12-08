@@ -1,6 +1,7 @@
 // ═══ MODULE ═══
 // @module Application principale
 // @depends APP_VERSION, AchatModule, deconnexionSecurisee, AdminMfaEnforcer, AdminModule, AgriModule, AnnouncementsBanner
+//   setPlanComptableCourant, PCN_DISPONIBLE
 //   BZ_ACCOUNTS, Boxes, BtpModule, CRMModule, CURRENT_CURRENCY, CabinetSpace, CaisseBanqueModule
 //   CentreDeGestionModule, ComingSoon, ComptaModule, CreditCard, DEFAULT_ACCOUNTS, DEFAULT_CLIENTS
 //   DEFAULT_PRODUCTS, DEFAULT_SETTINGS, DEFAULT_SUPPLIERS, DEFAULT_USERS, Dashboard, EcolesModule
@@ -157,6 +158,7 @@ function App() {
   const [payslips, setPayslips] = useState([]);
   const [salaryAdvances, setSalaryAdvances] = useState([]);
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  useEffect(() => { setPlanComptableCourant(settings.planComptable); }, [settings.planComptable]);
   const [users, setUsers] = useState(DEFAULT_USERS);
   // Journal des modifications : trace qui a fait quoi, où, et quand. Alimenté par
   // logAudit(), défini plus bas une fois currentUserEmail disponible.
@@ -187,8 +189,8 @@ function App() {
       ]),
       { code: "6811", name: "Dotations aux amortissements des immobilisations", type: "Charge" },
       { code: "404", name: "Fournisseurs d'immobilisations", type: "Passif" },
-      { code: "405", name: "T.C.A. à payer", type: "Passif" },
-      { code: "178", name: "T.C.A à récupérer", type: "Actif" },
+      { code: "445", name: "Taxe collectée sur ventes (IVA/TCA)", type: "Passif" },
+      { code: "4456", name: "Taxe déductible sur achats (TCA)", type: "Actif" },
       { code: "431", name: "Charges sociales et fiscales à payer", type: "Passif" },
       { code: "4081", name: "Fournisseurs — Factures non parvenues", type: "Passif" },
       { code: "4181", name: "Clients — Factures à établir", type: "Actif" },
@@ -199,9 +201,9 @@ function App() {
       { code: "6815", name: "Dotations aux provisions pour risques", type: "Charge" },
       { code: "7815", name: "Reprises sur provisions pour risques", type: "Produit" },
     ].filter((a) => !accounts.some((existing) => existing.code === a.code));
-    // Anciens codes TCA (IVA/TCA) : le 445 et le 4456 restent dans le plan pour les
-    // écritures déjà passées, mais sont renommés « ancien code » (aucune écriture modifiée).
-    const legacyNames = { "445": "Taxe collectée — ancien code (écritures antérieures)", "4456": "Taxe déductible — ancien code (écritures antérieures)" };
+    // Plan actuel : intitulés TCA d'origine (445 et 4456). Aucune écriture n'est modifiée.
+    const nomsTca = { "445": "Taxe collectée sur ventes (IVA/TCA)", "4456": "Taxe déductible sur achats (TCA)" };
+    const legacyNames = nomsTca;
     const legacyToRename = accounts.some((a) => legacyNames[a.code] && a.name !== legacyNames[a.code]);
     if (missing.length > 0 || legacyToRename) {
       setAccounts((prev) => [
@@ -976,12 +978,13 @@ function App() {
               knownResetRef.current[category] = loadReset || null;
               resetAtLoad[category] = loadReset || null;
               // Migration : les régimes IVA/TVA ne sont plus proposés ; ils passent sur « aucune taxe ».
-              // Le compte de taxe collectée passe du 445 au 405 (T.C.A. à payer, Plan comptable national).
+              // Plan : les entreprises existantes restent sur le plan actuel (445 / 4456).
               const migreParametres = (d) => {
                 if (!d) return d;
                 let r = d;
                 if (r.taxSystem === "tva" || r.taxSystem === "iva") r = { ...r, taxSystem: "aucune" };
-                if (r.taxAccount === "445") r = { ...r, taxAccount: "405" };
+                if (r.taxAccount !== "445") r = { ...r, taxAccount: "445" };
+                if (!r.planComptable || (r.planComptable === "pcn" && !PCN_DISPONIBLE)) r = { ...r, planComptable: "actuel" };
                 return r;
               };
               const migratedData = category === "settings" ? migreParametres(data) : data;

@@ -1,6 +1,7 @@
 // ═══ MODULE ═══
 // @module Administration module
 // @depends APP_VERSION, BK_LABELS, CURRENCIES, DEFAULT_ACCOUNTS, DEFAULT_CLIENTS, DEFAULT_PRODUCTS
+//   cleTaxeCollectee, PlanComptablePanel
 //   DEFAULT_SUPPLIERS, GroupedTabNav, NET_MSG, PartialResetPanel, PricePolicyPanel, Plus, RestorePreviewModal
 //   TAX_SYSTEMS, bkBalance, bkBuildFile, bkDiff, bkDownload, bkVerify, ecInviteError, fmt
 //   genInviteToken, invoicePrefix, isFutureDate, isLocked, logClientError, oflClear, rangModule
@@ -1019,6 +1020,8 @@ function AdminModule({
 
           <BluetoothPrinterCard showToast={showToast} settings={settings} />
 
+          <PlanComptablePanel settings={settings} setSettings={setSettings} entries={entries} isPrimaryAdmin={isPrimaryAdmin} showToast={showToast} logAudit={logAudit} />
+
           <StockMethodPanel settings={settings} setSettings={setSettings} accounts={accounts} entries={entries} setEntries={setEntries} products={products} isPrimaryAdmin={isPrimaryAdmin} showToast={showToast} logAudit={logAudit} />
 
           <PricePolicyPanel settings={settings} setSettings={setSettings} isPrimaryAdmin={isPrimaryAdmin} showToast={showToast} logAudit={logAudit} />
@@ -1065,10 +1068,10 @@ function AdminModule({
                   </div>
                   <div>
                     <label className="text-xs" style={{ color: "#8A8370" }}>Compte de taxe collectée</label>
-                    <select value={taxForm.taxAccount} onChange={(e) => setTaxForm({ ...taxForm, taxAccount: e.target.value })}
-                      className="w-full border rounded px-2 py-1.5 text-sm mt-1" style={{ borderColor: "#DDD6C4" }}>
-                      {accounts.filter((a) => a.type === "Passif" && (a.code !== "445" || a.code === taxForm.taxAccount)).map((a) => <option key={a.code} value={a.code}>{a.code} — {a.name}</option>)}
-                    </select>
+                    <div className="w-full border rounded px-2 py-1.5 text-sm mt-1" style={{ borderColor: "#DDD6C4", background: "#F7F4EC" }}>
+                      {cleTaxeCollectee()} — {accounts.find((a) => a.code === cleTaxeCollectee())?.name || "T.C.A."}
+                    </div>
+                    <p className="text-xs mt-1" style={{ color: "#A39C87" }}>Fixé par le plan comptable de l'entreprise.</p>
                   </div>
                 </div>
               </>

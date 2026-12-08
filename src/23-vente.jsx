@@ -1,6 +1,7 @@
 // ═══ MODULE ═══
 // @module Vente
 // @depends AssistedPrincipleReminder, BarcodeScannerModal, BluetoothIcon, BluetoothPrinterCard
+//   cleTaxeCollectee
 //   CheckCircle2, ChequeDialog, Download, History, ImageIcon, Lock, MENTION_FRANCHISE_TCA, Minus
 //   OFL_EVT, OflPanel, Pencil, PendingRecommendationsBanner, Plus, Printer, ProductHistoryModal
 //   Receipt, RecordedStamp, RotateCcw, ScanLine, TAX_SYSTEMS, TicketBody, Trash2, X, _membership
@@ -617,7 +618,7 @@ function VenteModule({ clients, setClients, setCheques, accounts, entries, setEn
           ? [{ account: partialAcc, debit: partialAmt, credit: 0 }, { account: payAccount, debit: total - partialAmt, credit: 0 }]
           : [{ account: payAccount, debit: total, credit: 0 }]),
         ...Object.entries(byAccount).map(([acc, amount]) => ({ account: acc, debit: 0, credit: amount })),
-        ...(totalTax > 0 ? [{ account: settings.taxAccount || "405", debit: 0, credit: totalTax }] : []),
+        ...(totalTax > 0 ? [{ account: cleTaxeCollectee(), debit: 0, credit: totalTax }] : []),
       ],
     };
     // Sortie de stock au coût moyen pondéré — uniquement si l'entreprise a choisi la

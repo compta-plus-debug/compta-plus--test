@@ -1,8 +1,9 @@
 // ═══ MODULE ═══
 // @module Administration stock et sauvegardes
 // @depends APP_VERSION, RotateCcw, computeBalances, fmt, isFutureDate, isLocked, todayStr, uid, useEffect
+//   PCN_DISPONIBLE
 //   useState
-// @exports BK_LABELS, PartialResetPanel, PricePolicyPanel, RestorePreviewModal, bkBalance, bkBuildFile, bkDiff, bkDownload
+// @exports BK_LABELS, PartialResetPanel, PlanComptablePanel, PricePolicyPanel, RestorePreviewModal, bkBalance, bkBuildFile, bkDiff, bkDownload
 //   bkVerify, rpSave
 // ═══ FIN DE L'EN-TÊTE ═══
 // ── Politique de prix (optionnelle, désactivée par défaut) ─────────────────
@@ -60,6 +61,38 @@ function PricePolicyPanel({ settings, setSettings, isPrimaryAdmin, showToast, lo
 }
 
 // ── Changement de méthode de stock avec écriture de régularisation ─────────
+// Plan comptable de l'entreprise : choisi une fois, verrouillé dès la première écriture.
+// Les entreprises existantes restent sur le plan actuel. Le changement n'est proposé que lorsque PCN_DISPONIBLE est vrai.
+function PlanComptablePanel({ settings, setSettings, entries, isPrimaryAdmin, showToast, logAudit }) {
+  const current = settings.planComptable === "pcn" && PCN_DISPONIBLE ? "pcn" : "actuel";
+  const nbEcritures = (entries || []).filter((e) => e && !e.deleted).length;
+  const verrouille = nbEcritures > 0;
+  const nom = (p) => (p === "pcn" ? "Plan comptable national (PCN)" : "Plan actuel de Compta+");
+  const changer = (cible) => {
+    if (!isPrimaryAdmin) { showToast("Seul l'administrateur principal peut changer le plan comptable."); return; }
+    if (verrouille) { showToast("Le plan comptable est verrouillé : des écritures existent déjà pour cette entreprise."); return; }
+    if (!window.confirm(`Passer au « ${nom(cible)} » ? Ce choix ne pourra plus être modifié après la première écriture.`)) return;
+    setSettings({ ...settings, planComptable: cible });
+    logAudit("Administration", "Choix du plan comptable", `${nom(current)} → ${nom(cible)}`);
+    showToast(`Plan comptable : ${nom(cible)}.`);
+  };
+  return (
+    <div className="bg-white rounded-lg p-6" style={{ border: "1px solid #E4DFD1" }}>
+      <div className="text-sm font-medium mb-1" style={{ color: "#152238" }}>Plan comptable de l'entreprise</div>
+      <p className="text-xs mb-3" style={{ color: "#8A8370" }}>
+        Le plan est choisi une fois pour l'entreprise et reste le même pour toutes ses écritures. Il est verrouillé dès la première écriture.
+        Les entreprises existantes restent sur le plan actuel.
+      </p>
+      <div className="text-xs mb-2" style={{ color: "#152238" }}>Plan en vigueur : <b>{nom(current)}</b></div>
+      {verrouille && <div className="text-xs mb-2" style={{ color: "#8A8370" }}>Verrouillé : {nbEcritures} écriture(s) enregistrée(s).</div>}
+      {!PCN_DISPONIBLE && <div className="text-xs" style={{ color: "#8A8370" }}>Plan comptable national (PCN) : en préparation, pas encore disponible pour les nouvelles écritures.</div>}
+      {PCN_DISPONIBLE && !verrouille && current !== "pcn" && (
+        <button onClick={() => changer("pcn")} className="mt-2 text-xs px-3 py-1.5 rounded" style={{ background: "#152238", color: "#fff" }}>Choisir le PCN</button>
+      )}
+    </div>
+  );
+}
+
 function StockMethodPanel({ settings, setSettings, accounts, entries, setEntries, products, isPrimaryAdmin, showToast, logAudit }) {
   const current = settings.stockValuationMethod === "actif" ? "actif" : "charge";
   const target = current === "actif" ? "charge" : "actif";

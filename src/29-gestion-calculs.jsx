@@ -1,6 +1,7 @@
 // ═══ MODULE ═══
 // @module Gestion calculs
 // @depends X, pjStep, supabase, uid
+//   cleTaxeCollectee, cleTaxeDeductible
 // @exports BZ_ACCOUNTS, BZ_ATT_MAX_COUNT, BZ_ST_BUCKET, BZ_ST_MAX_COUNT, BZ_ST_TOTAL, bzAddDays, bzAging
 //   bzAlerts, bzApplyCreditToInvoice, bzBudgetActuals, bzBuildCreditInvoice, bzCalcLines
 //   bzCreditNoteEntry, bzDepositLeft, bzDiffDays, bzExcelRead, bzFixDate, bzForecast, bzInvBalance
@@ -89,7 +90,7 @@ function bzBuildCreditInvoice({ id, number, date, client, calc, products, settin
   };
   if (dueDate) invoice.dueDate = dueDate;
   const lines = [{ account: "411", debit: calc.total, credit: 0 }, ...Object.entries(byAcc).map(([account, amount]) => ({ account, debit: 0, credit: amount }))];
-  if (calc.totalTax > 0) lines.push({ account: settings.taxAccount || "405", debit: 0, credit: calc.totalTax });
+  if (calc.totalTax > 0) lines.push({ account: cleTaxeCollectee(), debit: 0, credit: calc.totalTax });
   const saleEntry = { id: id + 1, invoiceId: id, date, createdAt: new Date().toISOString(), label: `Vente ${number} — ${client}`, lines };
   let cogsEntry = null;
   if (settings.stockValuationMethod === "actif" && cogs > 0) {
@@ -203,7 +204,7 @@ function bzSupplierReturnEntry({ purchase, entries, amount, date, number, id }) 
   // Achat avec taxe déductible : le retour (montant TTC) rend aussi la taxe au prorata.
   const tcaPart = purchase.tcaDeductible > 0 && purchase.amount > 0 ? Math.round(amount * purchase.tcaDeductible / purchase.amount * 100) / 100 : 0;
   const lines = [{ account: "409", debit: amount, credit: 0 }];
-  if (tcaPart > 0) lines.push({ account: "178", debit: 0, credit: tcaPart });
+  if (tcaPart > 0) lines.push({ account: cleTaxeDeductible(), debit: 0, credit: tcaPart });
   lines.push({ account: chargeAcc, debit: 0, credit: Math.round((amount - tcaPart) * 100) / 100 });
   return { id, date, createdAt: new Date().toISOString(), label: `Retour fournisseur ${number} — ${purchase.label} (${purchase.supplier})`, supplierReturnId: id, lines };
 }

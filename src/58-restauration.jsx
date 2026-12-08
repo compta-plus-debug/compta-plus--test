@@ -1,6 +1,7 @@
 // ═══ MODULE ═══
 // @module Restauration
 // @depends EC_CSS, Menu, Plus, StatsBloc, cpLoadChunk, ecBorder, ecBtn, ecBtnGold, ecDateFr, ecInput, ecPastille
+//   cleTaxeCollectee
 //   ecTelecharger, isFutureDate, isLocked, statMois, statSomme, todayStr, uid, useState
 // @exports RestoModule
 // ═══ FIN DE L'EN-TÊTE ═══
@@ -19,7 +20,7 @@ const RS_COMPTES = {
   "512": { name: "Banque", type: "Actif" },
   "7075": { name: "Ventes de repas et boissons", type: "Produit" },
   "405": { name: "T.C.A. à payer", type: "Passif" },
-  "445": { name: "Taxe collectée (ancien code, écritures antérieures)", type: "Passif" },
+  "445": { name: "Taxe collectée sur ventes (IVA/TCA)", type: "Passif" },
   "4677": { name: "Service et pourboires à reverser au personnel", type: "Passif" },
   "6037": { name: "Coût des marchandises vendues", type: "Charge" },
   "370": { name: "Stock de marchandises", type: "Actif" },
@@ -291,7 +292,7 @@ function RestoModule({ resto, setResto, entries, setEntries, accounts, setAccoun
       if (Math.abs(somme - du) > 0.005) { showToast("Les paiements totalisent " + rsM(somme) + " mais l'addition (pourboire compris) est de " + rsM(du) + "."); return; }
     }
     const credits = [{ account: "7075", debit: 0, credit: t.sous }];
-    if (t.tca > 0) credits.push({ account: "405", debit: 0, credit: t.tca });
+    if (t.tca > 0) credits.push({ account: cleTaxeCollectee(), debit: 0, credit: t.tca });
     if (t.service + pourboire > 0) credits.push({ account: "4677", debit: 0, credit: rsR2(t.service + pourboire) });
     const debits = {};
     pays.forEach((p) => { const c = compteMode(p.mode); debits[c] = rsR2((debits[c] || 0) + p.amount); });

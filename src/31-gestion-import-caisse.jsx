@@ -1,6 +1,7 @@
 // ═══ MODULE ═══
 // @module Gestion import caisse
 // @depends Receipt, normalizeClientName
+//   cleTaxeCollectee
 // @exports posBuildImport, posParseReceipts, posPayAccountFor
 // ═══ FIN DE L'EN-TÊTE ═══
 // ---------------------------------------------------------------- Phase 3 : avoirs / retours
@@ -235,7 +236,7 @@ function posBuildImport(tickets, ctx) {
       lines: [
         { account: payAcc, debit: total, credit: 0 },
         { account: opts.revenueAccount || "707", debit: 0, credit: ht },
-        ...(tax > 0 ? [{ account: (settings && settings.taxAccount) || "405", debit: 0, credit: tax }] : []),
+        ...(tax > 0 ? [{ account: cleTaxeCollectee(), debit: 0, credit: tax }] : []),
       ],
     });
     out.invoices.push({
