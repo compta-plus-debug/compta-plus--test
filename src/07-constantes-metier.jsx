@@ -108,7 +108,7 @@ const DEFAULT_ACCOUNTS = [
   { code: "108", name: "Report d'ouverture (solde initial)", type: "Capitaux propres" },
   { code: "411", name: "Clients", type: "Actif" },
   { code: "401", name: "Fournisseurs", type: "Passif" },
-  { code: "445", name: "Taxe collectée sur ventes (IVA/TCA)", type: "Passif" },
+  { code: "445", name: "Taxe collectée sur ventes (TCA)", type: "Passif" },
   { code: "4456", name: "Taxe déductible sur achats (TCA)", type: "Actif" },
   { code: "512", name: "Banque", type: "Actif" },
   { code: "530", name: "Caisse", type: "Actif" },

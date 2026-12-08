@@ -20,7 +20,7 @@ const RS_COMPTES = {
   "512": { name: "Banque", type: "Actif" },
   "7075": { name: "Ventes de repas et boissons", type: "Produit" },
   "405": { name: "T.C.A. à payer", type: "Passif" },
-  "445": { name: "Taxe collectée sur ventes (IVA/TCA)", type: "Passif" },
+  "445": { name: "Taxe collectée sur ventes (TCA)", type: "Passif" },
   "4677": { name: "Service et pourboires à reverser au personnel", type: "Passif" },
   "6037": { name: "Coût des marchandises vendues", type: "Charge" },
   "370": { name: "Stock de marchandises", type: "Actif" },

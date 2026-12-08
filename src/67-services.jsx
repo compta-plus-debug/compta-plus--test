@@ -45,7 +45,7 @@ const SV_COMPTES = {
   "411": { name: "Clients", type: "Actif" },
   "401": { name: "Fournisseurs", type: "Passif" },
   "405": { name: "T.C.A. à payer", type: "Passif" },
-  "445": { name: "Taxe collectée sur ventes (IVA/TCA)", type: "Passif" },
+  "445": { name: "Taxe collectée sur ventes (TCA)", type: "Passif" },
   "706": { name: "Prestations de services", type: "Produit" },
   "601": { name: "Fournitures et produits consommables", type: "Charge" },
   "611": { name: "Sous-traitance générale", type: "Charge" },

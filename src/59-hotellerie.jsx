@@ -26,7 +26,7 @@ const HO_COMPTES = {
   "7078": { name: "Indemnités d'annulation conservées", type: "Produit" },
   "4476": { name: "Taxe de séjour à reverser", type: "Passif" },
   "405": { name: "T.C.A. à payer", type: "Passif" },
-  "445": { name: "Taxe collectée sur ventes (IVA/TCA)", type: "Passif" },
+  "445": { name: "Taxe collectée sur ventes (TCA)", type: "Passif" },
 };
 const HO_MODES = [["especes", "Espèces"], ["banque", "Banque / carte"]];
 const HO_MENAGE = [["propre", "Propre"], ["sale", "À nettoyer"], ["maintenance", "Hors service"]];

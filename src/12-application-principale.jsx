@@ -189,7 +189,7 @@ function App() {
       ]),
       { code: "6811", name: "Dotations aux amortissements des immobilisations", type: "Charge" },
       { code: "404", name: "Fournisseurs d'immobilisations", type: "Passif" },
-      { code: "445", name: "Taxe collectée sur ventes (IVA/TCA)", type: "Passif" },
+      { code: "445", name: "Taxe collectée sur ventes (TCA)", type: "Passif" },
       { code: "4456", name: "Taxe déductible sur achats (TCA)", type: "Actif" },
       { code: "431", name: "Charges sociales et fiscales à payer", type: "Passif" },
       { code: "4081", name: "Fournisseurs — Factures non parvenues", type: "Passif" },
@@ -202,7 +202,7 @@ function App() {
       { code: "7815", name: "Reprises sur provisions pour risques", type: "Produit" },
     ].filter((a) => !accounts.some((existing) => existing.code === a.code));
     // Plan actuel : intitulés TCA d'origine (445 et 4456). Aucune écriture n'est modifiée.
-    const nomsTca = { "445": "Taxe collectée sur ventes (IVA/TCA)", "4456": "Taxe déductible sur achats (TCA)" };
+    const nomsTca = { "445": "Taxe collectée sur ventes (TCA)", "4456": "Taxe déductible sur achats (TCA)" };
     const legacyNames = nomsTca;
     const legacyToRename = accounts.some((a) => legacyNames[a.code] && a.name !== legacyNames[a.code]);
     if (missing.length > 0 || legacyToRename) {
@@ -977,7 +977,7 @@ function App() {
               const { v, data, reset: loadReset } = unwrapVersioned(JSON.parse(res.value));
               knownResetRef.current[category] = loadReset || null;
               resetAtLoad[category] = loadReset || null;
-              // Migration : les régimes IVA/TVA ne sont plus proposés ; ils passent sur « aucune taxe ».
+              // Migration : les anciens régimes de taxe ne sont plus proposés ; ils passent sur « aucune taxe ».
               // Plan : les entreprises existantes restent sur le plan actuel (445 / 4456).
               const migreParametres = (d) => {
                 if (!d) return d;

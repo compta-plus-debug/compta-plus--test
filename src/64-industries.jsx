@@ -28,7 +28,7 @@ const IN_COMPTES = {
   "411": { name: "Clients", type: "Actif" },
   "401": { name: "Fournisseurs", type: "Passif" },
   "405": { name: "T.C.A. à payer", type: "Passif" },
-  "445": { name: "Taxe collectée sur ventes (IVA/TCA)", type: "Passif" },
+  "445": { name: "Taxe collectée sur ventes (TCA)", type: "Passif" },
   "4191": { name: "Clients — avances et acomptes reçus", type: "Passif" },
   "601": { name: "Achats de matières premières", type: "Charge" },
   "602": { name: "Achats d'emballages et fournitures", type: "Charge" },

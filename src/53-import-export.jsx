@@ -30,7 +30,7 @@ const IE_COMPTES = {
   "178": { name: "T.C.A à récupérer", type: "Actif" },
   "4456": { name: "Taxe déductible sur achats (TCA)", type: "Actif" },
   "405": { name: "T.C.A. à payer", type: "Passif" },
-  "445": { name: "Taxe collectée sur ventes (IVA/TCA)", type: "Passif" },
+  "445": { name: "Taxe collectée sur ventes (TCA)", type: "Passif" },
   "4458": { name: "Acompte d'impôt sur le revenu payé à l'importation (à imputer)", type: "Actif" },
   "6037": { name: "Coût des marchandises vendues", type: "Charge" },
   "624": { name: "Transports et frais d'expédition (exportation)", type: "Charge" },

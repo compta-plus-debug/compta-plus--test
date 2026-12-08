@@ -24,7 +24,7 @@ const IM_COMPTES = {
   "411": { name: "Clients (locataires)", type: "Actif" },
   "401": { name: "Fournisseurs", type: "Passif" },
   "405": { name: "T.C.A. à payer", type: "Passif" },
-  "445": { name: "Taxe collectée sur ventes (IVA/TCA)", type: "Passif" },
+  "445": { name: "Taxe collectée sur ventes (TCA)", type: "Passif" },
   "165": { name: "Dépôts et cautionnements reçus", type: "Passif" },
   "706": { name: "Loyers", type: "Produit" },
   "708": { name: "Charges locatives refacturées et produits annexes", type: "Produit" },

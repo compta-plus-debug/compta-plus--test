@@ -31,7 +31,7 @@ const BT_COMPTES = {
   "4191": { name: "Clients — avances et acomptes reçus", type: "Passif" },
   "401": { name: "Fournisseurs", type: "Passif" },
   "405": { name: "T.C.A. à payer", type: "Passif" },
-  "445": { name: "Taxe collectée sur ventes (IVA/TCA)", type: "Passif" },
+  "445": { name: "Taxe collectée sur ventes (TCA)", type: "Passif" },
   "706": { name: "Travaux et prestations de services", type: "Produit" },
   "601": { name: "Achats de matériaux de chantier", type: "Charge" },
   "661": { name: "Main-d'œuvre de chantier", type: "Charge" },
