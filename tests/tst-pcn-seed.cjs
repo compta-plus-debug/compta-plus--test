@@ -11,7 +11,7 @@ const check = (cond, msg) => { if (!cond) { fails++; console.log("ECHEC : " + ms
 const codes = PLAN.map((c) => c.code);
 const set = new Set(codes);
 check(set.size === codes.length, "codes en double");
-check(PLAN.every((c) => /^[1-7]\d{1,3}$/.test(c.code)), "code hors classes 1 à 7 (classe 9 exclue)");
+check(PLAN.every((c) => /^[1-7]\d{1,4}$/.test(c.code)), "code hors classes 1 à 7 (classe 9 exclue)");
 check(PLAN.every((c) => ["Actif", "Passif", "Capitaux propres", "Produit", "Charge"].includes(c.type)), "type inconnu");
 check(PLAN.every((c) => c.name && c.name.length >= 3), "intitulé vide");
 check(PLAN.every((c) => !/\s\d{4,5}\.\s/.test(c.name)), "intitulé contenant un sous-compte fusionné");

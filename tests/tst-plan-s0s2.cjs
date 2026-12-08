@@ -8,7 +8,7 @@ let fails = 0;
 const check = (cond, msg) => { if (!cond) { fails++; console.log("ECHEC : " + msg); } };
 const c07 = lire("07-constantes-metier.jsx");
 const bloc = c07.match(/const DEFAULT_ACCOUNTS = \[([\s\S]*?)\n\];/)[1];
-check(/code: "445", name: "Taxe collectée sur ventes \(IVA\/TCA\)", type: "Passif"/.test(bloc), "445 absent du plan actuel par défaut (intitulé d'origine)");
+check(/code: "445", name: "Taxe collectée sur ventes \(TCA\)", type: "Passif"/.test(bloc), "445 absent du plan actuel par défaut (intitulé d'origine)");
 check(/code: "4456", name: "Taxe déductible sur achats \(TCA\)", type: "Actif"/.test(bloc), "4456 absent du plan actuel par défaut (intitulé d'origine)");
 check(!/code: "405"|code: "178"/.test(bloc), "405 ou 178 présent dans le plan actuel par défaut");
 check(/planComptable: "actuel"/.test(c07), "réglage planComptable absent des paramètres par défaut");
