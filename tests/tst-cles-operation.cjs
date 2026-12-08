@@ -40,6 +40,16 @@ for (const l of LIGNES) {
   for (const c of cibles) check(/^[1-7]\d{1,4}$/.test(c), "cible hors classes 1 à 7 : " + c + " pour " + l.actuel);
 }
 
+
+// 2bis. cible postable : une écriture ne va jamais sur un compte de regroupement (postable: false)
+const postable = (code) => { const c = PLAN.find((x) => x.code === code); return c ? c.postable : null; };
+for (const l of LIGNES) {
+  const cibles = l.pcn === null ? [] : typeof l.pcn === "object" ? Object.values(l.pcn) : [l.pcn];
+  if (l.statut === "exact" || l.statut.startsWith("selon_")) for (const c of cibles) check(postable(c) === true, "cible non postable (groupe) : " + l.actuel + " → " + c);
+  if (l.statut === "sous_compte_a_creer") for (const c of cibles) check(postable(c.slice(0, -1)) !== null || parentExiste(c), "parent introuvable pour " + c);
+  if (l.statut === "a_trancher") for (const c of cibles) if (pcnCodes.has(c)) check(postable(c) === true, "proposition non postable : " + l.actuel + " → " + c);
+}
+
 // 3. complétude : codes de compte cités dans src/ (hors fichier de table et du seed)
 const codesSrc = new Set();
 const motif = /(?:account|acc|compte|debit|credit|code|cleCompte)\s*[:=]\s*"(\d{2,5})"|\[\s*"(\d{2,5})"\s*\]|\{\s*code:\s*"(\d{2,5})"/g;

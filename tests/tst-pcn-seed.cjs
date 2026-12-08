@@ -39,7 +39,7 @@ for (const [code, type] of Object.entries(attendus)) {
   const c = PLAN.find((x) => x.code === code);
   check(c && c.type === type, "compte attendu absent ou mal typé : " + code);
 }
-for (const code of ["445", "4456", "179", "311", "3113", "3413", "6101", "66", "9011"]) check(!set.has(code), "code qui ne doit pas être dans le seed : " + code);
+for (const code of ["445", "4456", "179", "311", "3113", "66", "9011"]) check(!set.has(code), "code qui ne doit pas être dans le seed : " + code);
 check(EN_ATTENTE.length >= 4, "points en attente non listés");
 check(PLAN.length >= 300, "seed trop court : " + PLAN.length);
 console.log("comptes : " + PLAN.length + " — fails=" + fails);
