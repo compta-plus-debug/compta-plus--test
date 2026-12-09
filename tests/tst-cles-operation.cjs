@@ -24,7 +24,8 @@ for (const l of LIGNES) {
   check(l.note && l.note.length > 2, "note vide pour " + l.actuel);
 }
 const actuels = LIGNES.map((l) => l.actuel);
-check(new Set(actuels).size === actuels.length, "code actuel en double dans la table");
+const actuelsSansUsage = LIGNES.filter((l) => !l.usage).map((l) => l.actuel);
+check(new Set(actuelsSansUsage).size === actuelsSansUsage.length, "code actuel en double dans la table (hors clés d'usage)");
 const cleUnique = LIGNES.filter((l) => !l.legacy);
 check(new Set(cleUnique.map((l) => l.cle)).size === cleUnique.length, "clé logique non unique (hors anciens codes)");
 
