@@ -1,7 +1,7 @@
 // ═══ MODULE ═══
 // @module Immobilier
 // @depends EC_CSS, Plus, StatsBloc, cpLoadChunk, ecBorder, ecBtn, ecBtnGold, ecDateFr, ecInput, ecPastille
-//   cleTaxeCollectee
+//   cleTaxeCollectee, compteOperation
 //   ecTelecharger, fmt, isFutureDate, isLocked, statMois, statSomme, todayStr, uid, useBrouillon
 //   useState
 // @exports ImmobilierModule
@@ -227,8 +227,8 @@ function ImmobilierModule({ suppliers, immo, setImmo, entries, setEntries, accou
     if (!canEdit || b.depositStatus || !(b.deposit > 0)) return;
     if (!verifDate(dp.date, "enregistrer ce dépôt")) return;
     const cpt = compteMode(dp.mode === "banque" ? "banque" : "caisse");
-    imAjouterComptes(accounts, setAccounts, [cpt, "165"]);
-    const e = ecrire(dp.date, "Dépôt de garantie " + b.number + " — " + nomLoc(b.tenantId), [{ account: cpt, debit: b.deposit, credit: 0 }, { account: "165", debit: 0, credit: b.deposit }], b.id);
+    imAjouterComptes(accounts, setAccounts, [cpt, compteOperation("depots_recus")]);
+    const e = ecrire(dp.date, "Dépôt de garantie " + b.number + " — " + nomLoc(b.tenantId), [{ account: cpt, debit: b.deposit, credit: 0 }, { account: compteOperation("depots_recus"), debit: 0, credit: b.deposit }], b.id);
     maj(b.id, (r) => ({ ...r, depositStatus: "recu", depositDate: dp.date, depositEntryId: e.id }));
     showToast("Dépôt de garantie de " + fmt(b.deposit) + " enregistré."); logAudit("Immobilier", "Dépôt reçu", b.number + " — " + fmt(b.deposit));
   };
@@ -248,8 +248,8 @@ function ImmobilierModule({ suppliers, immo, setImmo, entries, setEntries, accou
     if (!verifDate(dp.date, "rendre ce dépôt")) return;
     const retenue = imR2(b.deposit - rendu);
     const cpt = compteMode(dp.mode === "banque" ? "banque" : "caisse");
-    imAjouterComptes(accounts, setAccounts, [cpt, "165", ...(retenue > 0 ? ["708"] : [])]);
-    const e = ecrire(dp.date, "Restitution dépôt " + b.number + " — " + nomLoc(b.tenantId) + (retenue > 0 ? " (retenue " + fmt(retenue) + ")" : ""), [{ account: "165", debit: b.deposit, credit: 0 }, { account: cpt, debit: 0, credit: rendu }, { account: "708", debit: 0, credit: retenue }], b.id);
+    imAjouterComptes(accounts, setAccounts, [cpt, compteOperation("depots_recus"), ...(retenue > 0 ? [compteOperation("charges_locatives_refacturees", "retenue")] : [])]);
+    const e = ecrire(dp.date, "Restitution dépôt " + b.number + " — " + nomLoc(b.tenantId) + (retenue > 0 ? " (retenue " + fmt(retenue) + ")" : ""), [{ account: compteOperation("depots_recus"), debit: b.deposit, credit: 0 }, { account: cpt, debit: 0, credit: rendu }, { account: compteOperation("charges_locatives_refacturees", "retenue"), debit: 0, credit: retenue }], b.id);
     maj(b.id, (r) => ({ ...r, depositStatus: "rendu", depositRendu: rendu, depositRetenue: retenue, depositReturnEntryId: e.id, depositReturnDate: dp.date }));
     setDp({ ...dp, rendu: "" });
     showToast("Dépôt restitué : " + fmt(rendu) + (retenue > 0 ? " (retenue " + fmt(retenue) + ")" : "") + "."); logAudit("Immobilier", "Dépôt restitué", b.number + " — " + fmt(rendu));
@@ -333,8 +333,8 @@ function ImmobilierModule({ suppliers, immo, setImmo, entries, setEntries, accou
     const tca = tcaOn ? imR2(ht * tcaRate / 100) : 0;
     const total = imR2(ht + tca);
     const number = numero("LY", loyers, today);
-    imAjouterComptes(accounts, setAccounts, ["411", "706", ...(charges > 0 ? ["708"] : []), ...(tca > 0 ? [cleTaxeCollectee()] : [])]);
-    const e = ecrire(today, "Loyer " + number + " (" + imPeriode(periode) + ") — " + nomLoc(bail.tenantId) + " / " + nomBien(bail.propertyId), [{ account: "411", debit: total, credit: 0 }, { account: "706", debit: 0, credit: rent }, { account: "708", debit: 0, credit: charges }, { account: cleTaxeCollectee(), debit: 0, credit: tca }], number);
+    imAjouterComptes(accounts, setAccounts, ["411", compteOperation("loyers_immobilier"), ...(charges > 0 ? [compteOperation("charges_locatives_refacturees", "refacturation")] : []), ...(tca > 0 ? [cleTaxeCollectee()] : [])]);
+    const e = ecrire(today, "Loyer " + number + " (" + imPeriode(periode) + ") — " + nomLoc(bail.tenantId) + " / " + nomBien(bail.propertyId), [{ account: "411", debit: total, credit: 0 }, { account: compteOperation("loyers_immobilier"), debit: 0, credit: rent }, { account: compteOperation("charges_locatives_refacturees", "refacturation"), debit: 0, credit: charges }, { account: cleTaxeCollectee(), debit: 0, credit: tca }], number);
     const id = imId();
     const r = { type: "rent", id, number, date: today, period: periode, dueDate: echeanceDe(periode, bail.dueDay), leaseId: bail.id, propertyId: bail.propertyId, tenantId: bail.tenantId, rent, charges, ht, tcaRate: tca > 0 ? tcaRate : 0, tca, total, entryId: e.id, status: "emise", payments: [], createdAt: new Date().toISOString(), by: currentUserEmail || "" };
     ajouter(r);
@@ -353,16 +353,16 @@ function ImmobilierModule({ suppliers, immo, setImmo, entries, setEntries, accou
     if (!verifDate(today, "émettre ces loyers")) return;
     // émission groupée : numéros attribués en séquence
     const base = loyers.filter((r) => String(r.number || "").startsWith("LY-" + today.slice(0, 4) + "-")).reduce((m, r) => Math.max(m, Number(String(r.number).split("-")[2]) || 0), 0);
-    const nouveaux = []; const ecritures = []; const codes = ["411", "706"];
+    const nouveaux = []; const ecritures = []; const codes = ["411", compteOperation("loyers_immobilier")];
     liste.forEach((bail, i) => {
       const rent = imR2(bail.rent), charges = imR2(bail.charges), ht = imR2(rent + charges);
       if (!(ht > 0)) return;
       const tca = tcaOn ? imR2(ht * tcaRate / 100) : 0;
       const total = imR2(ht + tca);
       const number = "LY-" + today.slice(0, 4) + "-" + String(base + nouveaux.length + 1).padStart(4, "0");
-      if (charges > 0) codes.push("708"); if (tca > 0) codes.push(cleTaxeCollectee());
+      if (charges > 0) codes.push(compteOperation("charges_locatives_refacturees", "refacturation")); if (tca > 0) codes.push(cleTaxeCollectee());
       const eid = uid();
-      ecritures.push({ id: eid, date: today, createdAt: new Date().toISOString(), label: "Loyer " + number + " (" + imPeriode(genP) + ") — " + nomLoc(bail.tenantId) + " / " + nomBien(bail.propertyId), lines: [{ account: "411", debit: total, credit: 0 }, { account: "706", debit: 0, credit: rent }, { account: "708", debit: 0, credit: charges }, { account: cleTaxeCollectee(), debit: 0, credit: tca }].filter((l) => l.debit > 0 || l.credit > 0), kind: "immo", dossierId: number });
+      ecritures.push({ id: eid, date: today, createdAt: new Date().toISOString(), label: "Loyer " + number + " (" + imPeriode(genP) + ") — " + nomLoc(bail.tenantId) + " / " + nomBien(bail.propertyId), lines: [{ account: "411", debit: total, credit: 0 }, { account: compteOperation("loyers_immobilier"), debit: 0, credit: rent }, { account: compteOperation("charges_locatives_refacturees", "refacturation"), debit: 0, credit: charges }, { account: cleTaxeCollectee(), debit: 0, credit: tca }].filter((l) => l.debit > 0 || l.credit > 0), kind: "immo", dossierId: number });
       nouveaux.push({ type: "rent", id: imId(), number, date: today, period: genP, dueDate: echeanceDe(genP, bail.dueDay), leaseId: bail.id, propertyId: bail.propertyId, tenantId: bail.tenantId, rent, charges, ht, tcaRate: tca > 0 ? tcaRate : 0, tca, total, entryId: eid, status: "emise", payments: [], createdAt: new Date().toISOString(), by: currentUserEmail || "" });
     });
     if (!nouveaux.length) { showToast("Les loyers à émettre sont à zéro."); return; }

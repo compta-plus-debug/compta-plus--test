@@ -9,6 +9,7 @@
 // (règle du point 4 du PCN : les comptes cités seulement dans les commentaires ne sont pas retenus).
 // statut : exact | selon_nature | selon_devise | selon_solde | selon_fonction | sous_compte_a_creer | a_trancher | hors_nomenclature.
 // Seuls exact et selon_* (avec variante) sont résolus, et seulement si le compte PCN existe dans PLAN_COMPTABLE_PCN.
+// usage : précise une clé qui partage un code du plan actuel (ex. 706 loyers immobiliers / prestations).
 // legacy : code de données antérieures, jamais utilisé comme compte d'écriture du plan actuel.
 const CLES_OPERATION = [
   { actuel: "101", cle: "capital_social", libelle: "Capital social", pcn: {"individuel": "5401", "social_privilegiees": "5411", "social_ordinaires": "5412"}, statut: "selon_nature", note: "Selon la forme : 5401 capital A (entreprise individuelle), 5411 actions privilégiées ou 5412 actions ordinaires (société). 540 et 541 sont des groupes." },
@@ -111,6 +112,7 @@ const CLES_OPERATION = [
   { actuel: "701", cle: "ventes_produits_fabriques", libelle: "Ventes de produits fabriqu\u00e9s", pcn: {"credit": "6111", "etranger": "6112"}, statut: "selon_nature", note: "6111 vente à crédit, 6112 vente à l'étranger." },
   { actuel: "707", cle: "ventes_marchandises", libelle: "Ventes de marchandises", pcn: {"haiti": "60011", "etranger": "60012"}, statut: "selon_nature", note: "60011 Ventes à Haïti, 60012 Ventes à l'étranger, sous 6001 (v397). 707 PCN = achats : ne pas réutiliser pour les ventes." },
   { actuel: "706", cle: "prestations_services", libelle: "Prestations de services", pcn: "6100", statut: "exact", note: "6100 Autres prestations de services, créé sous 610 (v396). 610 devient un groupe. Le code 706 sert aussi aux loyers immobiliers : ils relèvent de 6121 (à brancher en S4 avec la clé dédiée)." },
+  { actuel: "706", cle: "loyers_immobilier", libelle: "Loyers (immobilier)", pcn: "6121", statut: "exact", note: "Loyers du module Immobilier : 6121 Location diverses. Même code 706 que les prestations ; distingué par la clé (v400).", usage: "immobilier" },
   { actuel: "607", cle: "achats_marchandises", libelle: "Achats de marchandises (m\u00e9thode charge)", pcn: {"A": "7071", "B": "7072"}, statut: "selon_nature", note: "707 Achats de marchandises : 7071 (groupe A) ou 7072 (groupe B)." },
   { actuel: "608", cle: "frais_accessoires_achat", libelle: "Frais accessoires d'achat", pcn: "7087", statut: "exact", note: "7087 Sur achats de marchandises." },
   { actuel: "708", cle: "charges_locatives_refacturees", libelle: "Charges locatives refactur\u00e9es et produits annexes", pcn: {"refacturation": "6121", "retenue": "6129"}, statut: "selon_nature", note: "Produit (classe 6). Refacturation des charges au locataire : 6121 Location diverses. Retenue sur dépôt de garantie : 6129 Autres (v398)." },
