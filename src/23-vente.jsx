@@ -570,14 +570,14 @@ function VenteModule({ clients, setClients, setCheques, accounts, entries, setEn
         return sum + (Number(l.qty) || 0) * (Number(l.product.costPrice) || 0);
       }, 0);
       if (donCost > 0) {
-        const stockAccount = settings.stockValuationMethod === "actif" ? "370" : "607";
+        const stockAccount = settings.stockValuationMethod === "actif" ? compteOperation("stock_marchandises") : compteOperation("achats_marchandises", "A");
         saleEntry = {
           id: uid(),
           invoiceId: editingInvoiceId || invId,
           date,
           createdAt: new Date().toISOString(),
           label: `Don — ${invNumber}${client ? " — " + client : ""}`,
-          lines: [{ account: "6238", debit: donCost, credit: 0 }, { account: stockAccount, debit: 0, credit: donCost }],
+          lines: [{ account: compteOperation("dons"), debit: donCost, credit: 0 }, { account: stockAccount, debit: 0, credit: donCost }],
         };
       } else {
         showToast("Don enregistré, mais aucune écriture comptable créée : renseignez un coût pour ces articles (Catalogue) pour valoriser les prochains dons.");
@@ -641,7 +641,7 @@ function VenteModule({ clients, setClients, setCheques, accounts, entries, setEn
           createdAt: new Date().toISOString(),
           label: `Sortie de stock — Vente ${invNumber}`,
           kind: "cogs", // distingue cette écriture de la facturation elle-même pour le contrôle de cohérence
-          lines: [{ account: "6037", debit: cogsTotal, credit: 0 }, { account: "370", debit: 0, credit: cogsTotal }],
+          lines: [{ account: compteOperation("cout_marchandises_vendues"), debit: cogsTotal, credit: 0 }, { account: compteOperation("stock_marchandises"), debit: 0, credit: cogsTotal }],
         };
       }
     }
