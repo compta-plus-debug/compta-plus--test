@@ -3,6 +3,7 @@
 // @depends EC_CSS, Menu, Plus, StatsBloc, cpLoadChunk, ecBorder, ecBtn, ecBtnGold, ecDateFr, ecInput, ecPastille
 //   cleTaxeCollectee
 //   ecTelecharger, isFutureDate, isLocked, statMois, statSomme, todayStr, uid, useState
+//   compteOperation
 // @exports RestoModule
 // ═══ FIN DE L'EN-TÊTE ═══
 // Bloc Restauration : salle (tables) et commandes avec envoi en cuisine, menu illustré (carte), fiches recettes (coût du plat), factures imprimables
@@ -104,7 +105,7 @@ function RestoModule({ resto, setResto, entries, setEntries, accounts, setAccoun
   const nomProduit = (id) => (marchandises.find((p) => String(p.id) === String(id)) || {}).name || "(produit supprimé)";
   const coutPlat = (d) => rsR2((d.recipe || []).reduce((s, r) => s + (Number(r.qty) || 0) * (Number((marchandises.find((p) => String(p.id) === String(r.productId)) || {}).costPrice) || 0), 0));
   const maj = (id, fn) => setResto((prev) => (prev || []).map((r) => (r.id === id ? fn(r) : r)));
-  const compteMode = (m) => (m === "banque" ? "512" : "530");
+  const compteMode = (m) => (m === "banque" ? compteOperation("banque") : compteOperation("caisse"));
   const ecrire = (date, label, lines, dossierId) => {
     const e = { id: uid(), date, createdAt: new Date().toISOString(), label, lines: lines.filter((l) => l.debit > 0 || l.credit > 0), kind: "resto", dossierId };
     setEntries((prev) => [...prev, e]);
@@ -291,9 +292,9 @@ function RestoModule({ resto, setResto, entries, setEntries, accounts, setAccoun
       const somme = rsR2(pays.reduce((s, p) => s + p.amount, 0));
       if (Math.abs(somme - du) > 0.005) { showToast("Les paiements totalisent " + rsM(somme) + " mais l'addition (pourboire compris) est de " + rsM(du) + "."); return; }
     }
-    const credits = [{ account: "7075", debit: 0, credit: t.sous }];
+    const credits = [{ account: compteOperation("ventes_repas"), debit: 0, credit: t.sous }];
     if (t.tca > 0) credits.push({ account: cleTaxeCollectee(), debit: 0, credit: t.tca });
-    if (t.service + pourboire > 0) credits.push({ account: "4677", debit: 0, credit: rsR2(t.service + pourboire) });
+    if (t.service + pourboire > 0) credits.push({ account: compteOperation("service_pourboires"), debit: 0, credit: rsR2(t.service + pourboire) });
     const debits = {};
     pays.forEach((p) => { const c = compteMode(p.mode); debits[c] = rsR2((debits[c] || 0) + p.amount); });
     rsAjouterComptes(accounts, setAccounts, [...Object.keys(debits), ...credits.map((c) => c.account)]);
@@ -316,8 +317,8 @@ function RestoModule({ resto, setResto, entries, setEntries, accounts, setAccoun
       setProducts((prev) => prev.map((p) => { const s = sorties.find((x) => String(x.productId) === String(p.id)); return s ? { ...p, stock: rsR2((Number(p.stock) || 0) - s.qty) } : p; }));
       setMovements((prev) => [...prev, ...sorties.map((s) => ({ id: uid(), date: today, createdAt: new Date().toISOString(), productId: s.productId, productName: s.name, type: "sortie", qty: s.qty, reason: "Addition " + o.number }))]);
       if (stockActif && cogs > 0) {
-        rsAjouterComptes(accounts, setAccounts, ["6037", "370"]);
-        cogsEntry = ecrire(today, "Addition " + o.number + " — coût des ingrédients", [{ account: "6037", debit: cogs, credit: 0 }, { account: "370", debit: 0, credit: cogs }], o.id);
+        rsAjouterComptes(accounts, setAccounts, [compteOperation("cout_marchandises_vendues"), compteOperation("stock_marchandises", "A")]);
+        cogsEntry = ecrire(today, "Addition " + o.number + " — coût des ingrédients", [{ account: compteOperation("cout_marchandises_vendues"), debit: cogs, credit: 0 }, { account: compteOperation("stock_marchandises", "A"), debit: 0, credit: cogs }], o.id);
       }
     }
     maj(o.id, (r) => ({ ...r, status: "payee", paidDate: today, paidAt: new Date().toISOString(), mode: pays[0].mode, payments: pays, brut: t.brut, discount: t.remise > 0 ? { amount: t.remise, reason: (r.discount || {}).reason || "" } : null, subtotal: t.sous, service: t.service, tca: t.tca, tip: pourboire, total: t.total, entryId: e.id, cogsEntryId: cogsEntry ? cogsEntry.id : "", cogs, stockOut: sorties.map((s) => ({ productId: s.productId, name: s.name, qty: s.qty })), paidBy: currentUserEmail || "", serviceRateUsed: serviceRate, tcaRateUsed: tcaRate }));
@@ -386,9 +387,9 @@ function RestoModule({ resto, setResto, entries, setEntries, accounts, setAccoun
     if (!verifDate(today, "répartir le service")) return;
     const lines = partsCalc();
     const compte = compteMode(fv.mode);
-    rsAjouterComptes(accounts, setAccounts, [compte, "4677"]);
+    rsAjouterComptes(accounts, setAccounts, [compte, compteOperation("service_pourboires")]);
     const id = rsId();
-    const e = ecrire(today, "Répartition du service et des pourboires au personnel (" + per.from + " au " + per.to + ")", [{ account: "4677", debit: pool, credit: 0 }, { account: compte, debit: 0, credit: pool }], id);
+    const e = ecrire(today, "Répartition du service et des pourboires au personnel (" + per.from + " au " + per.to + ")", [{ account: compteOperation("service_pourboires"), debit: pool, credit: 0 }, { account: compte, debit: 0, credit: pool }], id);
     setResto((prev) => [...(prev || []), { type: "payout", id, date: today, from: per.from, to: per.to, mode: fv.mode, lines, amount: pool, service: serviceTotal, tips: tipsTotal, orderIds: aRepartir.map((o) => o.id), entryId: e.id, status: "valide", by: currentUserEmail || "" }]);
     setPresence({});
     showToast(rsM(pool) + " réparti entre " + lines.length + " employé(s). Vous pouvez imprimer les reçus.");

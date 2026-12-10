@@ -253,7 +253,7 @@ function VenteModule({ clients, setClients, setCheques, accounts, entries, setEn
   const posProducts = products.filter((p) =>
     !posSearch.trim() || p.name.toLowerCase().includes(posSearch.trim().toLowerCase()) || p.code.toLowerCase().includes(posSearch.trim().toLowerCase())
   );
-  const [newProduct, setNewProduct] = useState({ code: "", name: "", price: "", costPrice: "", tva: settings.taxRate, type: "service", account: compteOperation("prestations_services"), stock: "", seuil: "", image: null });
+  const [newProduct, setNewProduct] = useState({ code: "", name: "", price: "", costPrice: "", tva: settings.taxRate, type: "service", account: compteOperation("prestations_services"), provenance: "local", stock: "", seuil: "", image: null });
   const [imgLoading, setImgLoading] = useState(false);
 
   const handleImageUpload = async (e) => {
@@ -570,14 +570,15 @@ function VenteModule({ clients, setClients, setCheques, accounts, entries, setEn
         return sum + (Number(l.qty) || 0) * (Number(l.product.costPrice) || 0);
       }, 0);
       if (donCost > 0) {
-        const stockAccount = settings.stockValuationMethod === "actif" ? compteOperation("stock_marchandises") : compteOperation("achats_marchandises", "A");
+        const stockDonParGroupe = {};
+        cartLines.forEach((l) => { if (l.product.type !== "marchandise") return; const k = l.product.provenance === "importe" ? "B" : "A"; const cpt = settings.stockValuationMethod === "actif" ? compteOperation("stock_marchandises", k) : compteOperation("achats_marchandises", k); stockDonParGroupe[cpt] = (stockDonParGroupe[cpt] || 0) + (Number(l.qty) || 0) * (Number(l.product.costPrice) || 0); });
         saleEntry = {
           id: uid(),
           invoiceId: editingInvoiceId || invId,
           date,
           createdAt: new Date().toISOString(),
           label: `Don — ${invNumber}${client ? " — " + client : ""}`,
-          lines: [{ account: compteOperation("dons"), debit: donCost, credit: 0 }, { account: stockAccount, debit: 0, credit: donCost }],
+          lines: [{ account: compteOperation("dons"), debit: donCost, credit: 0 }, ...Object.entries(stockDonParGroupe).filter(([, v]) => v > 0).map(([cpt, v]) => ({ account: cpt, debit: 0, credit: v }))],
         };
       } else {
         showToast("Don enregistré, mais aucune écriture comptable créée : renseignez un coût pour ces articles (Catalogue) pour valoriser les prochains dons.");
@@ -593,7 +594,7 @@ function VenteModule({ clients, setClients, setCheques, accounts, entries, setEn
     // Regrouper les lignes de vente par compte pour construire une écriture équilibrée multi-lignes
     const byAccount = {};
     cartLines.forEach((l) => {
-      const acc = l.product.account;
+      const acc = l.product.type === "marchandise" ? compteOperation("ventes_marchandises", `${l.product.provenance === "importe" ? "B" : "A"}_haiti`) : l.product.account;
       byAccount[acc] = (byAccount[acc] || 0) + l.subtotal;
     });
     // La remise globale réduit proportionnellement chaque compte de produit concerné
@@ -634,6 +635,8 @@ function VenteModule({ clients, setClients, setCheques, accounts, entries, setEn
         return sum + (Number(l.qty) || 0) * (Number(l.product.costPrice) || 0);
       }, 0);
       if (cogsTotal > 0) {
+        const cogsParGroupe = {};
+        cartLines.forEach((l) => { if (l.product.type !== "marchandise") return; const cpt = compteOperation("stock_marchandises", l.product.provenance === "importe" ? "B" : "A"); cogsParGroupe[cpt] = (cogsParGroupe[cpt] || 0) + (Number(l.qty) || 0) * (Number(l.product.costPrice) || 0); });
         cogsEntry = {
           id: uid(),
           invoiceId: editingInvoiceId || invId,
@@ -641,7 +644,7 @@ function VenteModule({ clients, setClients, setCheques, accounts, entries, setEn
           createdAt: new Date().toISOString(),
           label: `Sortie de stock — Vente ${invNumber}`,
           kind: "cogs", // distingue cette écriture de la facturation elle-même pour le contrôle de cohérence
-          lines: [{ account: compteOperation("cout_marchandises_vendues"), debit: cogsTotal, credit: 0 }, { account: compteOperation("stock_marchandises"), debit: 0, credit: cogsTotal }],
+          lines: [{ account: compteOperation("cout_marchandises_vendues"), debit: cogsTotal, credit: 0 }, ...Object.entries(cogsParGroupe).filter(([, v]) => v > 0).map(([cpt, v]) => ({ account: cpt, debit: 0, credit: v }))],
         };
       }
     }
@@ -1121,20 +1124,20 @@ function VenteModule({ clients, setClients, setCheques, accounts, entries, setEn
       showToast("Article ajouté au catalogue.");
       logAudit("Vente", "Ajout article", `${base.code} — ${base.name}`);
     }
-    setNewProduct({ code: "", name: "", price: "", tva: settings.taxRate, type: "service", account: compteOperation("prestations_services"), stock: "", seuil: "", image: null });
+    setNewProduct({ code: "", name: "", price: "", tva: settings.taxRate, type: "service", account: compteOperation("prestations_services"), provenance: "local", stock: "", seuil: "", image: null });
   };
 
   const startEditProduct = (p) => {
     setEditingProductId(p.id);
     setNewProduct({
-      code: p.code, name: p.name, price: p.price, costPrice: p.costPrice ?? "", tva: p.tva, type: p.type, account: p.account,
+      code: p.code, name: p.name, price: p.price, costPrice: p.costPrice ?? "", tva: p.tva, type: p.type, account: p.account, provenance: p.provenance || "local",
       stock: p.stock ?? "", seuil: p.seuil ?? "", prixPlancher: p.prixPlancher ?? "", image: productImages[p.id] ?? null,
     });
   };
 
   const cancelEditProduct = () => {
     setEditingProductId(null);
-    setNewProduct({ code: "", name: "", price: "", costPrice: "", tva: settings.taxRate, type: "service", account: compteOperation("prestations_services"), stock: "", seuil: "", image: null });
+    setNewProduct({ code: "", name: "", price: "", costPrice: "", tva: settings.taxRate, type: "service", account: compteOperation("prestations_services"), provenance: "local", stock: "", seuil: "", image: null });
   };
 
   const deleteProduct = (id) => {
@@ -2004,6 +2007,16 @@ function VenteModule({ clients, setClients, setCheques, accounts, entries, setEn
                 <option value="marchandise">Marchandise</option>
               </select>
             </div>
+            {newProduct.type === "marchandise" && (
+              <div>
+                <label className="text-xs" style={{ color: "#8A8370" }}>Provenance (compte de vente et de stock)</label>
+                <select value={newProduct.provenance || "local"} onChange={(e) => setNewProduct({ ...newProduct, provenance: e.target.value })}
+                  className="w-full border rounded px-2 py-1.5 text-sm mt-1" style={{ borderColor: "#DDD6C4" }}>
+                  <option value="local">Local (marchandise achetée en Haïti)</option>
+                  <option value="importe">Importé (marchandise de l'étranger)</option>
+                </select>
+              </div>
+            )}
             {newProduct.type === "marchandise" && (
               <>
                 <div>

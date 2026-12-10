@@ -7,6 +7,7 @@
 //   genInviteToken, invoicePrefix, isFutureDate, isLocked, logClientError, oflClear, rangModule
 //   resizeImage, resolveMembership, roleLabel, rpSave, supabase, todayStr, uid, useBackNav
 //   useEffect, useState
+//   compteOperation
 // @exports AdminModule
 // ═══ FIN DE L'EN-TÊTE ═══
 function AdminModule({
@@ -83,8 +84,8 @@ function AdminModule({
 
     if (caisse > 0 || banque > 0) {
       const lines = [];
-      if (caisse > 0) lines.push({ account: "530", debit: caisse, credit: 0 });
-      if (banque > 0) lines.push({ account: "512", debit: banque, credit: 0 });
+      if (caisse > 0) lines.push({ account: compteOperation("caisse"), debit: caisse, credit: 0 });
+      if (banque > 0) lines.push({ account: compteOperation("banque"), debit: banque, credit: 0 });
       lines.push({ account: "108", debit: 0, credit: caisse + banque });
       newEntries.push({ id: uid(), date: migDate, createdAt: new Date().toISOString(), label: "Solde d'ouverture — Trésorerie existante", lines });
     }
@@ -107,7 +108,7 @@ function AdminModule({
       const amount = Number(r.amount);
       const invId = uid();
       const label = r.note.trim() ? `Solde d'ouverture — ${r.note.trim()}` : "Solde d'ouverture";
-      newEntries.push({ id: uid(), invoiceId: invId, date: migDate, createdAt: new Date().toISOString(), label: `Solde d'ouverture — Créance client (${r.name.trim()})`, lines: [{ account: "411", debit: amount, credit: 0 }, { account: "108", debit: 0, credit: amount }] });
+      newEntries.push({ id: uid(), invoiceId: invId, date: migDate, createdAt: new Date().toISOString(), label: `Solde d'ouverture — Créance client (${r.name.trim()})`, lines: [{ account: compteOperation("clients", "haiti"), debit: amount, credit: 0 }, { account: "108", debit: 0, credit: amount }] });
       newInvoices.push({ id: invId, date: migDate, createdAt: new Date().toISOString(), client: r.name.trim(), items: [{ name: label, qty: 1, price: amount }], total: amount, paymentMode: "credit", status: "impayé", isOpeningBalance: true });
       if (!clients.some((c) => c.name.trim().toLowerCase() === r.name.trim().toLowerCase()) && !newClients.some((c) => c.name.toLowerCase() === r.name.trim().toLowerCase())) {
         newClients.push({ id: uid(), name: r.name.trim(), phone: "", note: "Ajouté via le solde d'ouverture" });
@@ -118,7 +119,7 @@ function AdminModule({
       const amount = Number(r.amount);
       const purchaseId = uid();
       const label = r.note.trim() ? `Solde d'ouverture — ${r.note.trim()}` : "Solde d'ouverture";
-      newEntries.push({ id: purchaseId, date: migDate, createdAt: new Date().toISOString(), label: `Solde d'ouverture — Dette fournisseur (${r.name.trim()})`, lines: [{ account: "108", debit: amount, credit: 0 }, { account: "401", debit: 0, credit: amount }] });
+      newEntries.push({ id: purchaseId, date: migDate, createdAt: new Date().toISOString(), label: `Solde d'ouverture — Dette fournisseur (${r.name.trim()})`, lines: [{ account: "108", debit: amount, credit: 0 }, { account: compteOperation("fournisseurs", "local"), debit: 0, credit: amount }] });
       newPurchases.push({ id: purchaseId, date: migDate, createdAt: new Date().toISOString(), supplier: r.name.trim(), label, amount, paymentMode: "credit", status: "à payer", isOpeningBalance: true });
       if (!suppliers.some((s) => s.name.trim().toLowerCase() === r.name.trim().toLowerCase()) && !newSuppliers.some((s) => s.name.toLowerCase() === r.name.trim().toLowerCase())) {
         newSuppliers.push({ id: uid(), name: r.name.trim(), contact: "" });

@@ -4,6 +4,7 @@
 //   RecordedStamp, Trash2, _membership, detectAmountAnomaly, fmt, isLocked, rangModule
 //   resolveMembership, stockReconcile, supabase, todayStr, uid, useAssistedAnomalyGate, useBackNav
 //   useBrouillon, useEffect, useMemo, useState
+//   compteOperation
 // @exports StockModule
 // ═══ FIN DE L'EN-TÊTE ═══
 // Dépréciation de stock — dévalue un produit sans en retirer la quantité physique
@@ -43,8 +44,8 @@ function StockDepreciationPanel({ products, setProducts, entries, setEntries, ro
       createdAt: new Date().toISOString(),
       label: `${isDotation ? "Dotation" : "Reprise"} dépréciation stock — ${product.name}`,
       lines: isDotation
-        ? [{ account: "6817", debit: delta, credit: 0 }, { account: "39", debit: 0, credit: delta }]
-        : [{ account: "39", debit: -delta, credit: 0 }, { account: "7817", debit: 0, credit: -delta }],
+        ? [{ account: compteOperation("dotations_stocks"), debit: delta, credit: 0 }, { account: compteOperation("depreciation_stocks"), debit: 0, credit: delta }]
+        : [{ account: compteOperation("depreciation_stocks"), debit: -delta, credit: 0 }, { account: compteOperation("reprises_stocks"), debit: 0, credit: -delta }],
     };
     setEntries((prev) => [...prev, entry]);
     setProducts((prev) => prev.map((p) => (p.id === product.id ? { ...p, depreciationNrv: nrv, depreciationProvision: newProvision } : p)));
@@ -89,7 +90,7 @@ function StockDepreciationPanel({ products, setProducts, entries, setEntries, ro
     const entry = {
       id: uid(), date: todayStr(), createdAt: new Date().toISOString(),
       label: `Reprise dépréciation stock — ${product.name}`,
-      lines: [{ account: "39", debit: -delta, credit: 0 }, { account: "7817", debit: 0, credit: -delta }],
+      lines: [{ account: compteOperation("depreciation_stocks"), debit: -delta, credit: 0 }, { account: compteOperation("reprises_stocks"), debit: 0, credit: -delta }],
     };
     setEntries((prev) => [...prev, entry]);
     setProducts((prev) => prev.map((p) => (p.id === product.id ? { ...p, depreciationNrv: null, depreciationProvision: 0 } : p)));
@@ -288,11 +289,11 @@ function StockModule({ products, setProducts, movements, setMovements, accounts,
       // valoriser).
       if (isLoss && Number(product.costPrice) > 0) {
         const lossValue = Number(product.costPrice) * Number(form.qty);
-        const stockAccount = settings.stockValuationMethod === "actif" ? "370" : "607";
+        const stockAccount = compteOperation(settings.stockValuationMethod === "actif" ? "stock_marchandises" : "achats_marchandises", product.provenance === "importe" ? "B" : "A");
         setEntries((prev) => [...prev, {
           id: uid(), date, createdAt: new Date().toISOString(),
           label: `Perte sur stock — ${product.name} (${reason})`,
-          lines: [{ account: "658", debit: lossValue, credit: 0 }, { account: stockAccount, debit: 0, credit: lossValue }],
+          lines: [{ account: compteOperation("pertes_stocks"), debit: lossValue, credit: 0 }, { account: stockAccount, debit: 0, credit: lossValue }],
         }]);
       } else if (isLoss) {
         showToast("Mouvement enregistré, mais aucune écriture comptable créée : renseignez un prix d'achat pour cet article (Catalogue) pour valoriser les prochaines pertes.");

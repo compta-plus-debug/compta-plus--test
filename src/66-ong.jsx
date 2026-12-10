@@ -3,6 +3,7 @@
 // @depends CURRENCIES, CURRENT_CURRENCY, EC_CSS, StatsBloc, cpLoadChunk, ecBorder, ecBtn, ecBtnGold, ecDateFr, ecInput
 //   ecPastille, ecTelecharger, isFutureDate, isLocked, statMois, statSomme, todayStr, uid
 //   useBrouillon, useState
+//   compteOperation
 // @exports OngModule
 // ═══ FIN DE L'EN-TÊTE ═══
 // Bloc ONG, associations, églises, fondations : fonds affectés (un fonds = un projet ou un bailleur), donateurs et bailleurs, dons et reçus numérotés,
@@ -198,7 +199,7 @@ function OngModule({ suppliers, ong, setOng, entries, setEntries, accounts, setA
   const donsOk = dons.filter((d) => d.status !== "annulé");
   const depsOk = deps.filter((d) => d.status !== "annulé");
   const viresOk = vires.filter((v) => v.status !== "annulé");
-  const compteMode = (m) => (m === "banque" ? "512" : m === "apayer" ? "401" : "530");
+  const compteMode = (m) => (m === "banque" ? compteOperation("banque") : m === "apayer" ? compteOperation("fournisseurs", "local") : compteOperation("caisse"));
   const maj = (id, fn) => setOng((prev) => (prev || []).map((r) => (r.id === id ? fn(r) : r)));
   // Copie toujours à jour des données : deux clics rapides ne passent plus le contrôle des doublons avant la mise à jour de l'écran.
   const ongRef = React.useRef(ong || []);
@@ -345,10 +346,10 @@ function OngModule({ suppliers, ong, setOng, entries, setEntries, accounts, setA
     if (!(amount > 0)) { showToast("Indiquez le montant de la cotisation (en gourdes)."); return; }
     if (!verifDate(fcot.date, "enregistrer cette cotisation")) return;
     const cpt = compteMode(fcot.mode === "banque" ? "banque" : "caisse");
-    ogAjouterComptes(accounts, setAccounts, [cpt, "7583"]);
+    ogAjouterComptes(accounts, setAccounts, [cpt, compteOperation("cotisations")]);
     const id = ogId(), number = numero("RC", lignesAJour("don"), fcot.date);
     const lib = ((periodesMembre(m).find((p) => p.key === key)) || { label: key }).label;
-    const e = ecrire(fcot.date, "Cotisation " + m.name + " — " + lib, [{ account: cpt, debit: amount, credit: 0 }, { account: "7583", debit: 0, credit: amount }], id);
+    const e = ecrire(fcot.date, "Cotisation " + m.name + " — " + lib, [{ account: cpt, debit: amount, credit: 0 }, { account: compteOperation("cotisations"), debit: 0, credit: amount }], id);
     ajouter({ type: "don", id, number, date: fcot.date, kind: "cotisation", memberId: m.id, periode: key, fondId: "", amount, mode: fcot.mode === "banque" ? "banque" : "caisse", label: "Cotisation — " + lib, entryId: e.id, status: "valide", by: currentUserEmail || "" });
     setFcot({ ...fcot, key: "", amount: "" });
     showToast("Cotisation de " + ogM(amount) + " enregistrée (reçu " + number + ")."); logAudit("ONG et associations", "Cotisation", m.name + " — " + ogM(amount));
@@ -632,8 +633,8 @@ function OngModule({ suppliers, ong, setOng, entries, setEntries, accounts, setA
     if (!(amount > 0) || amount > reste + 0.004) { showToast("Le montant doit être compris entre 0 et le reste à payer (" + ogM(reste) + ")."); return; }
     if (!verifDate(rg.date, "enregistrer ce règlement")) return;
     const cpt = compteMode(rg.mode === "banque" ? "banque" : "caisse");
-    ogAjouterComptes(accounts, setAccounts, [cpt, "401"]);
-    const e = ecrire(rg.date, "Règlement " + (d.supplier || "fournisseur") + " — " + d.label, [{ account: "401", debit: amount, credit: 0 }, { account: cpt, debit: 0, credit: amount }], d.id);
+    ogAjouterComptes(accounts, setAccounts, [cpt, compteOperation("fournisseurs", "local")]);
+    const e = ecrire(rg.date, "Règlement " + (d.supplier || "fournisseur") + " — " + d.label, [{ account: compteOperation("fournisseurs", "local"), debit: amount, credit: 0 }, { account: cpt, debit: 0, credit: amount }], d.id);
     maj(d.id, (r) => ({ ...r, settlements: [...(r.settlements || []), { id: ogId(), date: rg.date, amount, mode: rg.mode, entryId: e.id, status: "valide" }] }));
     setRg({ ...rg, amount: "" }); showToast("Règlement de " + ogM(amount) + " enregistré."); logAudit("ONG et associations", "Dette réglée", (d.supplier || "") + " — " + ogM(amount));
   };

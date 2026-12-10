@@ -4,6 +4,7 @@
 //   cleTaxeCollectee
 //   ecInput, ecPastille, ecTelecharger, isFutureDate, isLocked, statMois, statSomme, todayStr, uid
 //   useBrouillon, useState
+//   compteOperation
 // @exports ServicesModule
 // ═══ FIN DE L'EN-TÊTE ═══
 // Bloc Services et prestations : sécurité privée et gardiennage, clubs, discothèques et événementiel, salons de coiffure et de beauté, nettoyage et entretien,
@@ -129,7 +130,7 @@ function ServicesModule({ suppliers, services, setServices, entries, setEntries,
   const tcaRate = cfg.tcaOn ? Math.max(0, Math.min(100, Number(settings && settings.taxRate) || 0)) : 0;
   const ventesOk = ventes.filter((v) => v.status !== "annulé");
   const depsOk = deps.filter((d) => d.status !== "annulé");
-  const compteMode = (m) => (m === "banque" ? "512" : m === "credit" || m === "apayer" ? (m === "credit" ? "411" : "401") : "530");
+  const compteMode = (m) => (m === "banque" ? compteOperation("banque") : m === "credit" || m === "apayer" ? (m === "credit" ? "411" : compteOperation("fournisseurs", "local")) : compteOperation("caisse"));
   const maj = (id, fn) => setServices((prev) => (prev || []).map((r) => (r.id === id ? fn(r) : r)));
   // Copie toujours à jour : deux clics rapides ne passent plus le contrôle des doublons avant la mise à jour de l'écran.
   const svRef = React.useRef(services || []);
@@ -279,9 +280,9 @@ function ServicesModule({ suppliers, services, setServices, entries, setEntries,
     if (base.contratId && lignesAJour("vente").some((v) => v.contratId === base.contratId && v.periode === base.periode && v.status !== "annulé")) { showToast("Ce mois est déjà facturé pour ce contrat."); return null; }
     const mode = ["caisse", "banque", "credit"].includes(base.mode) ? base.mode : "caisse";
     const cpt = compteMode(mode);
-    svAjouterComptes(accounts, setAccounts, [cpt, "706", ...(t.tca > 0 ? [cleTaxeCollectee()] : [])]);
+    svAjouterComptes(accounts, setAccounts, [cpt, compteOperation("prestations_services"), ...(t.tca > 0 ? [cleTaxeCollectee()] : [])]);
     const id = svId(), number = numero(lignesAJour("vente"), base.date);
-    const e = ecrire(base.date, "Prestations — " + (base.clientId ? ((clients.find((c) => c.id === base.clientId) || {}).name || "client") : (base.clientName || "client de passage")) + " (facture " + number + ")", [{ account: cpt, debit: t.total, credit: 0 }, { account: "706", debit: 0, credit: t.ht }, { account: cleTaxeCollectee(), debit: 0, credit: t.tca }], id);
+    const e = ecrire(base.date, "Prestations — " + (base.clientId ? ((clients.find((c) => c.id === base.clientId) || {}).name || "client") : (base.clientName || "client de passage")) + " (facture " + number + ")", [{ account: cpt, debit: t.total, credit: 0 }, { account: compteOperation("prestations_services"), debit: 0, credit: t.ht }, { account: cleTaxeCollectee(), debit: 0, credit: t.tca }], id);
     ajouter({ type: "vente", id, number, date: base.date, clientId: base.clientId || "", clientName: base.clientId ? "" : String(base.clientName || "").trim(), interv: String(base.interv || "").trim(), lines, ht: t.ht, tca: t.tca, tcaRate, total: t.total, mode, settlements: [], entryId: e.id, contratId: base.contratId || "", periode: base.periode || "", status: "valide", by: currentUserEmail || "" });
     logAudit("Services et prestations", "Facture", number + " — " + svM(t.total));
     return { id, number, total: t.total };
@@ -312,8 +313,8 @@ function ServicesModule({ suppliers, services, setServices, entries, setEntries,
     if (!(amount > 0) || amount > reste + 0.004) { showToast("Le montant doit être compris entre 0 et le reste à encaisser (" + svM(reste) + ")."); return; }
     if (!verifDate(enc.date, "enregistrer cet encaissement")) return;
     const cpt = compteMode(enc.mode === "banque" ? "banque" : "caisse");
-    svAjouterComptes(accounts, setAccounts, [cpt, "411"]);
-    const e = ecrire(enc.date, "Encaissement facture " + v.number + " — " + nomClient(v), [{ account: cpt, debit: amount, credit: 0 }, { account: "411", debit: 0, credit: amount }], v.id);
+    svAjouterComptes(accounts, setAccounts, [cpt, compteOperation("clients", "haiti")]);
+    const e = ecrire(enc.date, "Encaissement facture " + v.number + " — " + nomClient(v), [{ account: cpt, debit: amount, credit: 0 }, { account: compteOperation("clients", "haiti"), debit: 0, credit: amount }], v.id);
     maj(v.id, (r) => ({ ...r, settlements: [...(r.settlements || []), { id: svId(), date: enc.date, amount, mode: enc.mode === "banque" ? "banque" : "caisse", entryId: e.id, status: "valide" }] }));
     setEnc({ ...enc, amount: "" }); showToast("Encaissement de " + svM(amount) + " enregistré."); logAudit("Services et prestations", "Encaissement", v.number + " — " + svM(amount));
   };
@@ -475,8 +476,8 @@ function ServicesModule({ suppliers, services, setServices, entries, setEntries,
     if (!(amount > 0) || amount > reste + 0.004) { showToast("Le montant doit être compris entre 0 et le reste à payer (" + svM(reste) + ")."); return; }
     if (!verifDate(rg.date, "enregistrer ce règlement")) return;
     const cpt = compteMode(rg.mode === "banque" ? "banque" : "caisse");
-    svAjouterComptes(accounts, setAccounts, [cpt, "401"]);
-    const e = ecrire(rg.date, "Règlement " + (d.supplier || "fournisseur") + " — " + d.label, [{ account: "401", debit: amount, credit: 0 }, { account: cpt, debit: 0, credit: amount }], d.id);
+    svAjouterComptes(accounts, setAccounts, [cpt, compteOperation("fournisseurs", "local")]);
+    const e = ecrire(rg.date, "Règlement " + (d.supplier || "fournisseur") + " — " + d.label, [{ account: compteOperation("fournisseurs", "local"), debit: amount, credit: 0 }, { account: cpt, debit: 0, credit: amount }], d.id);
     maj(d.id, (r) => ({ ...r, settlements: [...(r.settlements || []), { id: svId(), date: rg.date, amount, mode: rg.mode, entryId: e.id, status: "valide" }] }));
     setRg({ ...rg, amount: "" }); showToast("Règlement de " + svM(amount) + " enregistré."); logAudit("Services et prestations", "Dette réglée", (d.supplier || "") + " — " + svM(amount));
   };

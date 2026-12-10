@@ -3,6 +3,7 @@
 // @depends APP_VERSION, RotateCcw, computeBalances, fmt, isFutureDate, isLocked, todayStr, uid, useEffect
 //   PCN_DISPONIBLE
 //   useState
+//   compteOperation
 // @exports BK_LABELS, PartialResetPanel, PlanComptablePanel, PricePolicyPanel, RestorePreviewModal, bkBalance, bkBuildFile, bkDiff, bkDownload
 //   bkVerify, rpSave
 // ═══ FIN DE L'EN-TÊTE ═══
@@ -113,12 +114,12 @@ function StockMethodPanel({ settings, setSettings, accounts, entries, setEntries
   const lines = [];
   if (target === "actif") {
     const adj = round2(stockOnHand - bal370); // amener le compte 370 à la valeur réelle du stock en rayon
-    if (adj > 0) lines.push({ account: "370", debit: adj, credit: 0 }, { account: "607", debit: 0, credit: adj });
-    if (adj < 0) lines.push({ account: "607", debit: -adj, credit: 0 }, { account: "370", debit: 0, credit: -adj });
+    if (adj > 0) lines.push({ account: compteOperation("stock_marchandises", "A"), debit: adj, credit: 0 }, { account: compteOperation("achats_marchandises", "A"), debit: 0, credit: adj });
+    if (adj < 0) lines.push({ account: compteOperation("achats_marchandises", "A"), debit: -adj, credit: 0 }, { account: compteOperation("stock_marchandises", "A"), debit: 0, credit: -adj });
   } else {
-    if (bal370 > 0) lines.push({ account: "607", debit: bal370, credit: 0 }, { account: "370", debit: 0, credit: bal370 }); // passer le stock en charge
-    if (bal370 < 0) lines.push({ account: "370", debit: -bal370, credit: 0 }, { account: "607", debit: 0, credit: -bal370 });
-    if (bal39 < 0) lines.push({ account: "39", debit: -bal39, credit: 0 }, { account: "7817", debit: 0, credit: -bal39 }); // reprise des dépréciations
+    if (bal370 > 0) lines.push({ account: compteOperation("achats_marchandises", "A"), debit: bal370, credit: 0 }, { account: compteOperation("stock_marchandises", "A"), debit: 0, credit: bal370 }); // passer le stock en charge
+    if (bal370 < 0) lines.push({ account: compteOperation("stock_marchandises", "A"), debit: -bal370, credit: 0 }, { account: compteOperation("achats_marchandises", "A"), debit: 0, credit: -bal370 });
+    if (bal39 < 0) lines.push({ account: "39", debit: -bal39, credit: 0 }, { account: compteOperation("reprises_stocks"), debit: 0, credit: -bal39 }); // reprise des dépréciations
   }
   const missing = [...new Set(lines.map((l) => l.account))].filter((c) => !hasAcc(c));
   const accName = (c) => accounts.find((a) => a.code === c)?.name || c;

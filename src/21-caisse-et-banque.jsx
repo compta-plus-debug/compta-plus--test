@@ -5,6 +5,7 @@
 //   _membership, detectAmountAnomaly, detectDuplicateAnomaly, detectRareAccountAnomaly, fmt
 //   isFutureDate, isLocked, rangModule, simpleEntry, todayStr, uid, useAssistedAnomalyGate
 //   useBrouillon, useMemo, useState
+//   compteOperation
 // @exports CaisseBanqueModule
 // ═══ FIN DE L'EN-TÊTE ═══
 const COUNTERPART_TYPES = ["Actif", "Passif", "Capitaux propres", "Charge", "Produit"];
@@ -16,7 +17,7 @@ function CaisseBanqueModule({ cheques, setCheques, invoices, setInvoices, purcha
   const [tab, setTab] = useState("caisse"); // "caisse" | "banque"
   const [expanded, setExpanded] = useState(null);
   const accountName = (code) => accounts.find((a) => a.code === code)?.name || code;
-  const compteCode = tab === "caisse" ? "530" : "512";
+  const compteCode = tab === "caisse" ? compteOperation("caisse") : compteOperation("banque");
   const counterparts = accounts.filter((a) => a.code !== compteCode);
 
   const [form, setForm] = useBrouillon("caisse-banque", {
@@ -159,12 +160,14 @@ function CaisseBanqueModule({ cheques, setCheques, invoices, setInvoices, purcha
     try { if (v) window.localStorage.setItem(cashCeilingKey, v); else window.localStorage.removeItem(cashCeilingKey); } catch (e) {}
   };
   const [tf, setTf] = useState({ date: todayStr(), type: "depot", amount: "", ref: "" });
-  const soldeCaisse = balances["530"] || 0;
-  const soldeBanque = balances["512"] || 0;
+  const CPT_CAISSE = compteOperation("caisse");
+  const CPT_BANQUE = compteOperation("banque");
+  const soldeCaisse = balances[CPT_CAISSE] || 0;
+  const soldeBanque = balances[CPT_BANQUE] || 0;
   const ceilingNum = Number(cashCeiling) || 0;
   const excessCash = ceilingNum > 0 ? Math.max(0, soldeCaisse - ceilingNum) : 0;
   const transfers = useMemo(
-    () => entries.filter((e) => e.transfer && e.lines.some((l) => l.account === "530") && e.lines.some((l) => l.account === "512")),
+    () => entries.filter((e) => e.transfer && e.lines.some((l) => l.account === CPT_CAISSE) && e.lines.some((l) => l.account === CPT_BANQUE)),
     [entries]
   );
 
@@ -194,7 +197,7 @@ function CaisseBanqueModule({ cheques, setCheques, invoices, setInvoices, purcha
     const refTxt = (tf.ref || "").trim();
     const label = `${isDepot ? "Dépôt en banque" : "Retrait de la banque"}${refTxt ? ` — réf. ${refTxt}` : ""}`;
     const commitTransfer = () => {
-      const entry = simpleEntry(tf.date, label, isDepot ? "512" : "530", isDepot ? "530" : "512", amount);
+      const entry = simpleEntry(tf.date, label, isDepot ? CPT_BANQUE : CPT_CAISSE, isDepot ? CPT_CAISSE : CPT_BANQUE, amount);
       entry.reconciled = false;
       entry.transfer = isDepot ? "depot" : "retrait";
       if (refTxt) entry.ref = refTxt;
@@ -568,10 +571,10 @@ function CaisseBanqueModule({ cheques, setCheques, invoices, setInvoices, purcha
         const byCategory = {};
         let totalAllExpenses = 0;
         entries.forEach((e) => {
-          const cashLine = e.lines.find((l) => l.account === "530" || l.account === "512");
+          const cashLine = e.lines.find((l) => l.account === CPT_CAISSE || l.account === CPT_BANQUE);
           if (!cashLine || !(cashLine.credit > 0)) return;
           (e.lines || []).forEach((l) => {
-            if (l.account === "530" || l.account === "512") return;
+            if (l.account === CPT_CAISSE || l.account === CPT_BANQUE) return;
             if (!(l.debit > 0)) return;
             const key = l.account;
             if (!byCategory[key]) byCategory[key] = { code: key, name: accountName(key), totalAll: 0, totalMonth: 0 };

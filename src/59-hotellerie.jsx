@@ -3,6 +3,7 @@
 // @depends EC_CSS, StatsBloc, cpLoadChunk, ecBorder, ecBtn, ecBtnGold, ecDateFr, ecInput, ecPastille, ecTelecharger
 //   cleTaxeCollectee
 //   isFutureDate, isLocked, statMois, statSomme, todayStr, uid, useState
+//   compteOperation
 // @exports HotelModule
 // ═══ FIN DE L'EN-TÊTE ═══
 // Bloc Hôtellerie : types de chambres et tarifs, chambres et ménage, planning, réservations (arrivée, départ), acomptes, services annexes,
@@ -105,7 +106,7 @@ function HotelModule({ hotel, setHotel, entries, setEntries, accounts, setAccoun
   const nomChambre = (id) => { const r = roomDe(id); return r.number ? "Chambre " + r.number : "—"; };
   const guestDe = (id) => guests.find((g) => g.id === id) || {};
   const maj = (id, fn) => setHotel((prev) => (prev || []).map((r) => (r.id === id ? fn(r) : r)));
-  const compteMode = (m) => (m === "banque" ? "512" : "530");
+  const compteMode = (m) => (m === "banque" ? compteOperation("banque") : compteOperation("caisse"));
   const ecrire = (date, label, lines, dossierId) => {
     const e = { id: uid(), date, createdAt: new Date().toISOString(), label, lines: lines.filter((l) => l.debit > 0 || l.credit > 0), kind: "hotel", dossierId };
     setEntries((prev) => [...prev, e]);
@@ -246,8 +247,8 @@ function HotelModule({ hotel, setHotel, entries, setEntries, accounts, setAccoun
     const id = hoId();
     const b = { type: "booking", id, number: numero("RS", bookings, "number", today), guestId: v.guestId, roomId: room.id, from: v.from, to: v.to, adults, children, rate: hoR2(rate), status: "reservee", extras: [], deposits: [], notes: (v.notes || "").trim(), createdAt: new Date().toISOString(), by: currentUserEmail || "" };
     if (dep > 0) {
-      hoAjouterComptes(accounts, setAccounts, [compteMode(v.depMode), "4191"]);
-      const e = ecrire(today, "Acompte réservation " + b.number + " — " + guestDe(v.guestId).name, [{ account: compteMode(v.depMode), debit: dep, credit: 0 }, { account: "4191", debit: 0, credit: dep }], id);
+      hoAjouterComptes(accounts, setAccounts, [compteMode(v.depMode), compteOperation("clients_acomptes")]);
+      const e = ecrire(today, "Acompte réservation " + b.number + " — " + guestDe(v.guestId).name, [{ account: compteMode(v.depMode), debit: dep, credit: 0 }, { account: compteOperation("clients_acomptes"), debit: 0, credit: dep }], id);
       b.deposits.push({ id: hoId(), date: today, amount: dep, mode: v.depMode, entryId: e.id, status: "valide" });
     }
     setHotel((prev) => [...(prev || []), b]);
@@ -272,8 +273,8 @@ function HotelModule({ hotel, setHotel, entries, setEntries, accounts, setAccoun
     const a = hoR2(Number(dp.amount));
     if (!(a > 0)) { showToast("Indiquez le montant de l'acompte."); return; }
     if (!verifDate(today, "encaisser un acompte")) return;
-    hoAjouterComptes(accounts, setAccounts, [compteMode(dp.mode), "4191"]);
-    const e = ecrire(today, "Acompte " + b.number + " — " + guestDe(b.guestId).name, [{ account: compteMode(dp.mode), debit: a, credit: 0 }, { account: "4191", debit: 0, credit: a }], b.id);
+    hoAjouterComptes(accounts, setAccounts, [compteMode(dp.mode), compteOperation("clients_acomptes")]);
+    const e = ecrire(today, "Acompte " + b.number + " — " + guestDe(b.guestId).name, [{ account: compteMode(dp.mode), debit: a, credit: 0 }, { account: compteOperation("clients_acomptes"), debit: 0, credit: a }], b.id);
     maj(b.id, (x) => ({ ...x, deposits: [...(x.deposits || []), { id: hoId(), date: today, amount: a, mode: dp.mode, entryId: e.id, status: "valide" }] }));
     setDp({ amount: "", mode: dp.mode });
     showToast("Acompte de " + hoM(a) + " encaissé.");
@@ -298,9 +299,9 @@ function HotelModule({ hotel, setHotel, entries, setEntries, accounts, setAccoun
     if (dep > 0 && !verifDate(today, "traiter l'acompte")) return;
     if (dep > 0) {
       const compte = compteMode((b.deposits[b.deposits.length - 1] || {}).mode);
-      hoAjouterComptes(accounts, setAccounts, [compte, "4191", "7078"]);
-      if (an.acompte === "rembourser") ecrire(today, "Remboursement acompte " + b.number, [{ account: "4191", debit: dep, credit: 0 }, { account: compte, debit: 0, credit: dep }], b.id);
-      else ecrire(today, "Acompte conservé " + b.number + " (annulation)", [{ account: "4191", debit: dep, credit: 0 }, { account: "7078", debit: 0, credit: dep }], b.id);
+      hoAjouterComptes(accounts, setAccounts, [compte, compteOperation("clients_acomptes"), compteOperation("indemnites_annulation")]);
+      if (an.acompte === "rembourser") ecrire(today, "Remboursement acompte " + b.number, [{ account: compteOperation("clients_acomptes"), debit: dep, credit: 0 }, { account: compte, debit: 0, credit: dep }], b.id);
+      else ecrire(today, "Acompte conservé " + b.number + " (annulation)", [{ account: compteOperation("clients_acomptes"), debit: dep, credit: 0 }, { account: compteOperation("indemnites_annulation"), debit: 0, credit: dep }], b.id);
     }
     maj(b.id, (x) => ({ ...x, status: an.raison === "absent" ? "absent" : "annulee", cancelledAt: today, acompteTraite: dep > 0 ? an.acompte : "" }));
     showToast("Réservation " + b.number + (an.raison === "absent" ? " marquée « client absent »" : " annulée") + (dep > 0 ? " ; acompte " + (an.acompte === "rembourser" ? "remboursé" : "conservé") + "." : "."));
@@ -330,9 +331,9 @@ function HotelModule({ hotel, setHotel, entries, setEntries, accounts, setAccoun
         if (Math.abs(s - reste) > 0.005) { showToast("Les paiements totalisent " + hoM(s) + " mais le solde à payer est de " + hoM(reste) + "."); return; }
       }
     }
-    const credits = [{ account: "7076", debit: 0, credit: t.heberg }];
-    if (t.services > 0) credits.push({ account: "7077", debit: 0, credit: t.services });
-    if (t.sejour > 0) credits.push({ account: "4476", debit: 0, credit: t.sejour });
+    const credits = [{ account: compteOperation("ventes_hebergement"), debit: 0, credit: t.heberg }];
+    if (t.services > 0) credits.push({ account: compteOperation("services_annexes_hotel"), debit: 0, credit: t.services });
+    if (t.sejour > 0) credits.push({ account: compteOperation("taxe_sejour"), debit: 0, credit: t.sejour });
     if (t.tca > 0) credits.push({ account: cleTaxeCollectee(), debit: 0, credit: t.tca });
     const debits = {};
     pays.forEach((p) => { const c = compteMode(p.mode); debits[c] = hoR2((debits[c] || 0) + p.amount); });

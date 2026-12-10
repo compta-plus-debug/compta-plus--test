@@ -3,7 +3,7 @@
 // @depends AssistedPrincipleReminder, FISCAL_RULES_VALIDATED, Pencil, PendingRecommendationsBanner
 //   RecordedStamp, RotateCcw, _membership, detectAmountAnomaly, downloadTablePDF, fmt
 //   isFutureDate, isLocked, rangModule, todayStr, uid, useAssistedAnomalyGate, useBackNav
-//   useEffect, useState
+//   useEffect, useState, compteOperation
 // @exports PayrollModule
 // ═══ FIN DE L'EN-TÊTE ═══
 // ── Chantier C : cotisations de paie à taux paramétrables ───────────────────
@@ -306,11 +306,11 @@ function PayrollModule({ accounts, setAccounts, entries, setEntries, employees, 
       return;
     }
     const commitAdvance = () => {
-    const payAccount = advForm.paymentMode === "banque" ? "512" : "530";
+    const payAccount = advForm.paymentMode === "banque" ? compteOperation("banque") : compteOperation("caisse");
     const advanceId = uid();
     const advanceEntry = {
       id: advanceId, date: advForm.date, createdAt: new Date().toISOString(), label: `Avance sur salaire — ${emp.name}`,
-      lines: [{ account: "425", debit: Number(advForm.amount), credit: 0 }, { account: payAccount, debit: 0, credit: Number(advForm.amount) }],
+      lines: [{ account: compteOperation("avances_personnel"), debit: Number(advForm.amount), credit: 0 }, { account: payAccount, debit: 0, credit: Number(advForm.amount) }],
     };
     const newAdvance = {
       id: advanceId, employeeId: emp.id, employeeName: emp.name, date: advForm.date, createdAt: new Date().toISOString(),
@@ -420,12 +420,12 @@ function PayrollModule({ accounts, setAccounts, entries, setEntries, employees, 
     if (netTotal < -0.001) { showToast("Le net à payer est négatif — réduisez les déductions ou le remboursement d'avance."); return; }
 
     const commitPayslip = () => {
-    const payAccount = payForm.paymentMode === "banque" ? "512" : "530";
+    const payAccount = payForm.paymentMode === "banque" ? compteOperation("banque") : compteOperation("caisse");
     const deduction = effectiveDeduction;
-    const lines = [{ account: "641", debit: grossTotal, credit: 0 }];
-    if (employerCharges > 0) lines.push({ account: "645", debit: employerCharges, credit: 0 });
-    if (deduction + employerCharges > 0) lines.push({ account: "431", debit: 0, credit: prR2(deduction + employerCharges) });
-    if (advanceRepayment > 0) lines.push({ account: "425", debit: 0, credit: advanceRepayment });
+    const lines = [{ account: compteOperation("charges_personnel", "administration"), debit: grossTotal, credit: 0 }];
+    if (employerCharges > 0) lines.push({ account: compteOperation("charges_sociales"), debit: employerCharges, credit: 0 });
+    if (deduction + employerCharges > 0) lines.push({ account: compteOperation("charges_sociales_a_payer", "iri"), debit: 0, credit: prR2(deduction + employerCharges) });
+    if (advanceRepayment > 0) lines.push({ account: compteOperation("avances_personnel"), debit: 0, credit: advanceRepayment });
     lines.push({ account: payAccount, debit: 0, credit: Math.max(0, netTotal) });
 
     const payslipId = uid();

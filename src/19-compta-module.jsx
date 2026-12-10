@@ -10,6 +10,7 @@
 //   detectDuplicateAnomaly, detectRareAccountAnomaly, detectReversedAnomaly, fmt, isFutureDate
 //   isLocked, rangModule, sha256Hex, simpleEntry, suggestAccountFromHistory, todayStr, uid
 //   useAssistedAnomalyGate, useBackNav, useEffect, useState, verifyChain, verifyChainFull
+//   compteOperation
 // @exports ComptaModule
 // ═══ FIN DE L'EN-TÊTE ═══
 const ADJUST_TABS = ["journal", "plan", "immobilisations", "regularisations", "avances", "risques"];
@@ -171,7 +172,7 @@ function ComptaModule({ accounts, setAccounts, entries, setEntries: setEntriesPr
     const entry = {
       id: uid(), invoiceId: inv.id, date: inv.date, createdAt: new Date().toISOString(),
       label: `Solde d'ouverture — Créance client (${inv.client})`,
-      lines: [{ account: "411", debit: inv.total, credit: 0 }, { account: "108", debit: 0, credit: inv.total }],
+      lines: [{ account: compteOperation("clients", "haiti"), debit: inv.total, credit: 0 }, { account: "108", debit: 0, credit: inv.total }],
     };
     setEntries((prev) => [...prev, entry]);
     showToast(`Écriture recréée pour la facture ${inv.number}.`);
@@ -206,7 +207,7 @@ function ComptaModule({ accounts, setAccounts, entries, setEntries: setEntriesPr
     const tax = Number(inv.totalTax) || 0;
     const credits = Object.values(byAccount).reduce((x, y) => x + y, 0) + (tax > 0 ? tax : 0);
     if (Math.abs(credits - total) > 0.05) return { problem: "les montants de la facture ne s'équilibrent pas" };
-    const payAccount = inv.paymentMode === "caisse" ? "530" : inv.paymentMode === "banque" ? "512" : "411";
+    const payAccount = inv.paymentMode === "caisse" ? compteOperation("caisse") : inv.paymentMode === "banque" ? compteOperation("banque") : "411";
     const nowIso = new Date().toISOString();
     const entry = {
       id: uid(), invoiceId: inv.id, date: inv.date, createdAt: nowIso, regenerated: true,
@@ -224,7 +225,7 @@ function ComptaModule({ accounts, setAccounts, entries, setEntries: setEntriesPr
     const out = [entry];
     if (settings.stockValuationMethod === "actif") {
       const cogsTotal = lines.reduce((sum, l) => { const p = prodById.get(String(l.productId)); return p && p.type === "marchandise" ? sum + (Number(l.qty) || 0) * (Number(p.costPrice) || 0) : sum; }, 0);
-      if (cogsTotal > 0) out.push({ id: uid(), invoiceId: inv.id, date: inv.date, createdAt: nowIso, regenerated: true, label: `Sortie de stock — Vente ${inv.number}`, kind: "cogs", lines: [{ account: "6037", debit: cogsTotal, credit: 0 }, { account: "370", debit: 0, credit: cogsTotal }] });
+      if (cogsTotal > 0) out.push({ id: uid(), invoiceId: inv.id, date: inv.date, createdAt: nowIso, regenerated: true, label: `Sortie de stock — Vente ${inv.number}`, kind: "cogs", lines: [{ account: compteOperation("cout_marchandises_vendues"), debit: cogsTotal, credit: 0 }, { account: compteOperation("stock_marchandises", "A"), debit: 0, credit: cogsTotal }] });
     }
     return { entries: out };
   };

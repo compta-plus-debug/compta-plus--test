@@ -1,7 +1,7 @@
 // ═══ MODULE ═══
 // @module Import export
 // @depends EC_CSS, StatsBloc, ecBorder, ecBtn, ecBtnGold, ecDateFr, ecInput, ecPastille, ecTelecharger
-//   cleTaxeCollectee, cleTaxeDeductible
+//   cleTaxeCollectee, cleTaxeDeductible, compteOperation
 //   fmt, isFutureDate, isLocked, statMois, statSomme, todayStr, uid, useBrouillon, useState, cpLoadChunk
 // @exports ImportExportModule
 // ═══ FIN DE L'EN-TÊTE ═══
@@ -219,8 +219,8 @@ function ImportExportModule({ impex, setImpex, entries, setEntries, accounts, se
   const fournisseurs = uniq(imps.map((d) => d.supplier)), clientsEtr = uniq(exps.map((d) => d.customer)), paysConnus = uniq([...imps, ...exps].map((d) => d.country));
   const listesNoms = (<><datalist id="ie-dl-fourn">{fournisseurs.map((n) => <option key={n} value={n} />)}</datalist><datalist id="ie-dl-client">{clientsEtr.map((n) => <option key={n} value={n} />)}</datalist><datalist id="ie-dl-pays">{paysConnus.map((n) => <option key={n} value={n} />)}</datalist></>);
   const stockActif = settings.stockValuationMethod === "actif";
-  const compteMarch = stockActif ? "370" : "607";
-  const compteApproche = stockActif ? "370" : "608";
+  const compteMarch = compteOperation(stockActif ? "stock_marchandises" : "achats_marchandises", "B");
+  const compteApproche = stockActif ? compteOperation("stock_marchandises", "B") : compteOperation("frais_accessoires_achat");
   const marchandises = (products || []).filter((p) => p.type === "marchandise");
   const nomProduit = (id) => ((products || []).find((p) => String(p.id) === String(id)) || {}).name || "";
 
@@ -235,7 +235,7 @@ function ImportExportModule({ impex, setImpex, entries, setEntries, accounts, se
     if (!e) return null;
     return ecrire(date, label, e.lines.map((l) => ({ account: l.account, debit: l.credit, credit: l.debit })), dossierId);
   };
-  const compteMode = (mode) => (mode === "banque" ? "512" : mode === "apayer" ? "401" : "530");
+  const compteMode = (mode) => (mode === "banque" ? compteOperation("banque") : mode === "apayer" ? compteOperation("fournisseurs", "etranger") : compteOperation("caisse"));
   const verifDate = (date, action) => {
     if (!date || isFutureDate(date)) { showToast("La date ne peut pas être dans le futur."); return false; }
     if (isLocked(date, settings)) { showToast("La période comptable est clôturée jusqu'au " + settings.lockDate + " inclus : impossible de " + action + " à cette date."); return false; }
@@ -282,11 +282,11 @@ function ImportExportModule({ impex, setImpex, entries, setEntries, accounts, se
     const c = ieImpCalc(d);
     if (!(c.goodsHTG > 0)) { showToast("Ajoutez d'abord au moins un article avec un prix."); return; }
     if (!verifDate(d.date, "comptabiliser la facture")) return;
-    ieAjouterComptes(accounts, setAccounts, [compteMarch, compteApproche, "401"]);
+    ieAjouterComptes(accounts, setAccounts, [compteMarch, compteApproche, compteOperation("fournisseurs", "etranger")]);
     const lines = stockActif
-      ? [{ account: "370", debit: c.totalHTG, credit: 0 }]
-      : [{ account: "607", debit: c.goodsHTG, credit: 0 }, { account: "608", debit: c.fiHTG, credit: 0 }];
-    lines.push({ account: "401", debit: 0, credit: c.totalHTG });
+      ? [{ account: compteMarch, debit: c.totalHTG, credit: 0 }]
+      : [{ account: compteMarch, debit: c.goodsHTG, credit: 0 }, { account: compteApproche, debit: c.fiHTG, credit: 0 }];
+    lines.push({ account: compteOperation("fournisseurs", "etranger"), debit: 0, credit: c.totalHTG });
     const e = ecrire(d.date, "Importation " + d.number + " — facture " + d.supplier + " (" + ieUsd(c.totalUSD) + " à " + d.rate + ")", lines, d.id);
     maj(d.id, (r) => ({ ...r, invoiceEntryId: e.id, invoiceHTG: c.totalHTG, invoiceUSD: c.totalUSD }));
     showToast("Facture comptabilisée : " + fmt(c.totalHTG) + " dus au fournisseur."); logAudit("Import-export", "Facture d'importation comptabilisée", d.number + " — " + fmt(c.totalHTG));
@@ -299,7 +299,7 @@ function ImportExportModule({ impex, setImpex, entries, setEntries, accounts, se
     if (!verifDate(ff.date, "enregistrer ce frais")) return;
     const def = IE_FRAIS.find((x) => x[0] === ff.kind) || IE_FRAIS[0];
     const label = ff.label.trim() || def[1];
-    const compte = def[2] === "tca" ? cleTaxeDeductible() : def[2] === "acompte" ? "4458" : compteApproche;
+    const compte = def[2] === "tca" ? cleTaxeDeductible() : def[2] === "acompte" ? compteOperation("acompte_impot_importation") : compteApproche;
     ieAjouterComptes(accounts, setAccounts, [compte, compteMode(ff.mode)]);
     const e = ecrire(ff.date, "Importation " + d.number + " — " + label, [{ account: compte, debit: amount, credit: 0 }, { account: compteMode(ff.mode), debit: 0, credit: amount }], d.id);
     maj(d.id, (r) => ({ ...r, charges: [...(r.charges || []), { id: ieId(), kind: ff.kind, label, amount, date: ff.date, mode: ff.mode, entryId: e.id, status: "valide", by: currentUserEmail || "" }] }));
@@ -324,11 +324,12 @@ function ImportExportModule({ impex, setImpex, entries, setEntries, accounts, se
     if (usd > c.resteUSD + 0.004) { showToast("Le montant dépasse ce qui reste dû (" + ieUsd(c.resteUSD) + ")."); return; }
     if (!verifDate(fp.date, "enregistrer ce règlement")) return;
     const dette = ieR2(usd * d.rate), paye = ieR2(usd * rate), ecart = ieR2(paye - dette);
-    const cpt = fp.mode === "banque" ? "512" : "530";
-    ieAjouterComptes(accounts, setAccounts, ["401", cpt, ecart > 0 ? "666" : "766"]);
-    const lines = [{ account: "401", debit: dette, credit: 0 }, { account: cpt, debit: 0, credit: paye }];
-    if (ecart > 0) lines.push({ account: "666", debit: ecart, credit: 0 });
-    else if (ecart < 0) lines.push({ account: "766", debit: 0, credit: -ecart });
+    const cpt = fp.mode === "banque" ? compteOperation("banque") : compteOperation("caisse");
+    const CPT_FOURN = compteOperation("fournisseurs", "etranger"), CPT_PERTE = compteOperation("pertes_change"), CPT_GAIN = compteOperation("gains_change");
+    ieAjouterComptes(accounts, setAccounts, [CPT_FOURN, cpt, ecart > 0 ? CPT_PERTE : CPT_GAIN]);
+    const lines = [{ account: CPT_FOURN, debit: dette, credit: 0 }, { account: cpt, debit: 0, credit: paye }];
+    if (ecart > 0) lines.push({ account: CPT_PERTE, debit: ecart, credit: 0 });
+    else if (ecart < 0) lines.push({ account: CPT_GAIN, debit: 0, credit: -ecart });
     const e = ecrire(fp.date, "Importation " + d.number + " — règlement " + d.supplier + " (" + ieUsd(usd) + " à " + rate + ")", lines, d.id);
     maj(d.id, (r) => ({ ...r, payments: [...(r.payments || []), { id: ieId(), date: fp.date, usd, rate, htg: paye, dette, ecart, mode: fp.mode, entryId: e.id, status: "valide", by: currentUserEmail || "" }] }));
     setFp({ ...fp, usd: "" });
@@ -523,8 +524,8 @@ function ImportExportModule({ impex, setImpex, entries, setEntries, accounts, se
     const c = ieExpCalc(d);
     if (!(c.ht > 0)) { showToast("Ajoutez d'abord au moins un article avec un prix."); return; }
     if (!verifDate(d.date, "comptabiliser la facture")) return;
-    ieAjouterComptes(accounts, setAccounts, ["411", "707", ...(c.tca > 0 ? [cleTaxeCollectee()] : [])]);
-    const lines = [{ account: "411", debit: c.totalHTG, credit: 0 }, { account: "707", debit: 0, credit: c.ht }];
+    ieAjouterComptes(accounts, setAccounts, [compteOperation("clients", "haiti"), compteOperation("ventes_marchandises", "B_haiti"), ...(c.tca > 0 ? [cleTaxeCollectee()] : [])]);
+    const lines = [{ account: compteOperation("clients", "haiti"), debit: c.totalHTG, credit: 0 }, { account: compteOperation("ventes_marchandises", "B_haiti"), debit: 0, credit: c.ht }];
     if (c.tca > 0) lines.push({ account: cleTaxeCollectee(), debit: 0, credit: c.tca });
     const e = ecrire(d.date, "Exportation " + d.number + " — facture " + d.customer + " (" + ieUsd(c.totalUSD) + " à " + d.rate + ")", lines, d.id);
     maj(d.id, (r) => ({ ...r, invoiceEntryId: e.id, invoiceHTG: c.totalHTG, invoiceUSD: c.totalUSD }));
@@ -536,8 +537,8 @@ function ImportExportModule({ impex, setImpex, entries, setEntries, accounts, se
     if (!(amount > 0)) { showToast("Indiquez un montant en gourdes supérieur à zéro."); return; }
     if (!verifDate(gc.date, "enregistrer ce frais")) return;
     const label = gc.label.trim() || "Frais d'exportation (transport, documents)";
-    ieAjouterComptes(accounts, setAccounts, ["624", compteMode(gc.mode)]);
-    const e = ecrire(gc.date, "Exportation " + d.number + " — " + label, [{ account: "624", debit: amount, credit: 0 }, { account: compteMode(gc.mode), debit: 0, credit: amount }], d.id);
+    ieAjouterComptes(accounts, setAccounts, [compteOperation("transport_export"), compteMode(gc.mode)]);
+    const e = ecrire(gc.date, "Exportation " + d.number + " — " + label, [{ account: compteOperation("transport_export"), debit: amount, credit: 0 }, { account: compteMode(gc.mode), debit: 0, credit: amount }], d.id);
     maj(d.id, (r) => ({ ...r, costs: [...(r.costs || []), { id: ieId(), label, amount, date: gc.date, mode: gc.mode, entryId: e.id, status: "valide", by: currentUserEmail || "" }] }));
     setGc({ ...gc, label: "", amount: "" });
     showToast("Frais enregistré : " + fmt(amount) + ".");
@@ -561,11 +562,11 @@ function ImportExportModule({ impex, setImpex, entries, setEntries, accounts, se
     if (usd > resteTotalUSD + 0.004) { showToast("Le montant dépasse ce qui reste à recevoir (" + ieUsd(resteTotalUSD) + ")."); return; }
     if (!verifDate(gp.date, "enregistrer cet encaissement")) return;
     const creance = ieR2(usd * d.rate), recu = ieR2(usd * rate), ecart = ieR2(recu - creance);
-    const cpt = gp.mode === "banque" ? "512" : "530";
-    ieAjouterComptes(accounts, setAccounts, [cpt, "411", ecart > 0 ? "766" : "666"]);
-    const lines = [{ account: cpt, debit: recu, credit: 0 }, { account: "411", debit: 0, credit: creance }];
-    if (ecart > 0) lines.push({ account: "766", debit: 0, credit: ecart });
-    else if (ecart < 0) lines.push({ account: "666", debit: -ecart, credit: 0 });
+    const cpt = gp.mode === "banque" ? compteOperation("banque") : compteOperation("caisse");
+    ieAjouterComptes(accounts, setAccounts, [cpt, compteOperation("clients", "haiti"), ecart > 0 ? compteOperation("gains_change") : compteOperation("pertes_change")]);
+    const lines = [{ account: cpt, debit: recu, credit: 0 }, { account: compteOperation("clients", "haiti"), debit: 0, credit: creance }];
+    if (ecart > 0) lines.push({ account: compteOperation("gains_change"), debit: 0, credit: ecart });
+    else if (ecart < 0) lines.push({ account: compteOperation("pertes_change"), debit: -ecart, credit: 0 });
     const e = ecrire(gp.date, "Exportation " + d.number + " — encaissement " + d.customer + " (" + ieUsd(usd) + " à " + rate + ")", lines, d.id);
     maj(d.id, (r) => ({ ...r, receipts: [...(r.receipts || []), { id: ieId(), date: gp.date, usd, rate, htg: recu, creance, ecart, mode: gp.mode, entryId: e.id, status: "valide", by: currentUserEmail || "" }] }));
     setGp({ ...gp, usd: "" });
@@ -598,8 +599,8 @@ function ImportExportModule({ impex, setImpex, entries, setEntries, accounts, se
     liees.forEach((l) => { const p = marchandises.find((x) => String(x.id) === String(l.productId)); cogs += ieR2((Number(l.qty) || 0) * (Number(p && p.costPrice) || Number(l.unitCostHTG) || 0)); });
     setMovements((prev) => [...prev, ...nouveaux]);
     if (stockActif && cogs > 0) {
-      ieAjouterComptes(accounts, setAccounts, ["6037", "370"]);
-      ecrire(date, "Exportation " + d.number + " — coût des marchandises sorties", [{ account: "6037", debit: cogs, credit: 0 }, { account: "370", debit: 0, credit: cogs }], d.id);
+      ieAjouterComptes(accounts, setAccounts, [compteOperation("cout_marchandises_vendues"), compteOperation("stock_marchandises", "B")]);
+      ecrire(date, "Exportation " + d.number + " — coût des marchandises sorties", [{ account: compteOperation("cout_marchandises_vendues"), debit: cogs, credit: 0 }, { account: compteOperation("stock_marchandises", "B"), debit: 0, credit: cogs }], d.id);
     }
     maj(d.id, (r) => ({ ...r, stockOut: true, stockOutAt: date, cogsBooked: stockActif ? cogs : 0 }));
     showToast("Marchandises sorties du stock" + (stockActif ? " et coût des marchandises vendues comptabilisé (" + fmt(cogs) + ")" : "") + "."); logAudit("Import-export", "Sortie de stock (exportation)", d.number);

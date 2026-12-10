@@ -27,7 +27,7 @@ const CLES_OPERATION = [
   { actuel: "409", cle: "fournisseurs_debiteurs", libelle: "Fournisseurs d\u00e9biteurs", pcn: "1331", statut: "exact", note: "1331 Fournisseurs – avances et comptes versés." },
   { actuel: "411", cle: "clients", libelle: "Clients", pcn: {"haiti": "1311", "etranger": "1312"}, statut: "selon_nature", note: "1311 clients à Haïti, 1312 clients à l'étranger." },
   { actuel: "419", cle: "clients_avances", libelle: "Clients \u2013 avances et acomptes", pcn: "4121", statut: "exact", note: "4121 Clients – avances et acomptes reçus." },
-  { actuel: "421", cle: "emprunts_devises", libelle: "Pr\u00eats \u00e0 court terme en devises", pcn: "4211", statut: "exact", note: "4211 Prêts – devises." },
+  { actuel: "421", cle: "remuneration_personnel_dues", libelle: "Personnel — rémunérations dues (notes de frais)", pcn: "414", statut: "exact", note: "414 Salaire à payer (validé le 9 déc. 2026). Notes de frais à rembourser au personnel." },
   { actuel: "425", cle: "avances_personnel", libelle: "Avances au personnel", pcn: "141", statut: "exact", note: "141 Avance aux employés." },
   { actuel: "431", cle: "charges_sociales_a_payer", libelle: "Charges sociales et fiscales \u00e0 payer", pcn: {"iri": "4061", "solidarite": "4062", "tle": "4063", "cau": "4064", "apprentissage": "4065", "ona": "4066"}, statut: "selon_nature", note: "Une sous-catégorie du PCN par nature de prélèvement (406)." },
   { actuel: "445", cle: "tca_collectee", libelle: "Taxe collect\u00e9e sur ventes (TCA)", pcn: "405", statut: "exact", note: "Clé TCA : 445 (plan actuel) ↔ 405 (PCN)." },

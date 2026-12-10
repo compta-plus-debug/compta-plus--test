@@ -1,6 +1,7 @@
 // ═══ MODULE ═══
 // @module Compta devises
 // @depends CURRENCIES, fmt, isFutureDate, isLocked, todayStr, uid, useMemo, useState
+//   compteOperation
 // @exports DevisesPanel, FX_GAIN_ACCOUNT, FX_LOSS_ACCOUNT, FX_USD_ACCOUNT, fmtFx, fmtRate, fxDocs
 //   fxRateOn, fxcCostOut, fxcPosition
 // ═══ FIN DE L'EN-TÊTE ═══
@@ -59,8 +60,8 @@ function fxBuildOpenEntry({ kind, currency, amount, rate, party, ref, date, coun
   const base = fxR2(amount * rate);
   const id = uid();
   const lines = kind === "creance"
-    ? [{ account: "411", debit: base, credit: 0 }, { account: counterAccount, debit: 0, credit: base }]
-    : [{ account: counterAccount, debit: base, credit: 0 }, { account: "401", debit: 0, credit: base }];
+    ? [{ account: compteOperation("clients", "haiti"), debit: base, credit: 0 }, { account: counterAccount, debit: 0, credit: base }]
+    : [{ account: counterAccount, debit: base, credit: 0 }, { account: compteOperation("fournisseurs", "local"), debit: 0, credit: base }];
   return { id, date, createdAt: new Date().toISOString(), label, lines, fx: { type: "open", docId: id, kind, currency, amount, rate, party, ref } };
 }
 function fxBuildSettleEntry(doc, foreignAmount, rate, date, cashAccount, label) {
@@ -69,10 +70,10 @@ function fxBuildSettleEntry(doc, foreignAmount, rate, date, cashAccount, label) 
   if (doc.kind === "creance") {
     lines.push({ account: cashAccount, debit: cash, credit: 0 });
     if (diff < 0) lines.push({ account: FX_LOSS_ACCOUNT.code, debit: -diff, credit: 0 });
-    lines.push({ account: "411", debit: 0, credit: carry });
+    lines.push({ account: compteOperation("clients", "haiti"), debit: 0, credit: carry });
     if (diff > 0) lines.push({ account: FX_GAIN_ACCOUNT.code, debit: 0, credit: diff });
   } else {
-    lines.push({ account: "401", debit: carry, credit: 0 });
+    lines.push({ account: compteOperation("fournisseurs", "local"), debit: carry, credit: 0 });
     if (diff < 0) lines.push({ account: FX_LOSS_ACCOUNT.code, debit: -diff, credit: 0 });
     lines.push({ account: cashAccount, debit: 0, credit: cash });
     if (diff > 0) lines.push({ account: FX_GAIN_ACCOUNT.code, debit: 0, credit: diff });
@@ -265,7 +266,7 @@ function DevisesPanel({ accounts, setAccounts, entries, setEntries, settings, se
   const inputCls = "w-full border rounded px-2 py-1.5 text-sm mt-1";
   const inputStyle = { borderColor: "#DDD6C4" };
 
-  const [chg, setChg] = useState({ type: "buy", date: today, usd: "", rate: "", account: "512", commission: "", note: "" });
+  const [chg, setChg] = useState({ type: "buy", date: today, usd: "", rate: "", account: compteOperation("banque"), commission: "", note: "" });
   const chgUsd = Number(chg.usd) || 0;
   const chgRate = chg.rate !== "" ? Number(chg.rate) : fxRateOn(rates, "USD", chg.date);
   const chgFee = Number(chg.commission) || 0;
@@ -311,8 +312,8 @@ function DevisesPanel({ accounts, setAccounts, entries, setEntries, settings, se
         {canEdit && base !== "USD" && (
           <>
             <div className="flex flex-wrap gap-4 mb-3 text-sm">
-              <label className="flex items-center gap-2"><input type="radio" name="fxctype" checked={chg.type === "buy"} onChange={() => setChg({ ...chg, type: "buy", account: "512" })} data-testid="fxc-type-buy" /> Achat de dollars</label>
-              <label className="flex items-center gap-2"><input type="radio" name="fxctype" checked={chg.type === "sell"} onChange={() => setChg({ ...chg, type: "sell", account: "512" })} data-testid="fxc-type-sell" /> Vente de dollars</label>
+              <label className="flex items-center gap-2"><input type="radio" name="fxctype" checked={chg.type === "buy"} onChange={() => setChg({ ...chg, type: "buy", account: compteOperation("banque") })} data-testid="fxc-type-buy" /> Achat de dollars</label>
+              <label className="flex items-center gap-2"><input type="radio" name="fxctype" checked={chg.type === "sell"} onChange={() => setChg({ ...chg, type: "sell", account: compteOperation("banque") })} data-testid="fxc-type-sell" /> Vente de dollars</label>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
               <div><label className="text-xs" style={{ color: "#8A8370" }}>Date</label><input type="date" max={today} value={chg.date} onChange={(e) => setChg({ ...chg, date: e.target.value })} className={inputCls} style={inputStyle} data-testid="fxc-date" /></div>

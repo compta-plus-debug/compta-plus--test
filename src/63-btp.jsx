@@ -4,6 +4,7 @@
 //   cleTaxeCollectee
 //   ecTelecharger, fmt, isFutureDate, isLocked, statMois, statSomme, todayStr, uid, useBrouillon
 //   useEffect, useState, cpLoadChunk
+//   compteOperation
 // @exports BtpModule
 // ═══ FIN DE L'EN-TÊTE ═══
 // Bloc BTP et construction : clients (maîtres d'ouvrage), chantiers avec bordereau de prix (devis imprimable), avances de démarrage,
@@ -202,7 +203,7 @@ function BtpModule({ suppliers, btp, setBtp, entries, setEntries, accounts, setA
   const tcaRate = tcaOn ? Number(settings.taxRate) || 0 : 0;
   const nomClient = (id) => (clients.find((x) => x.id === id) || {}).name || "—";
   const nomSite = (id) => (sites.find((x) => x.id === id) || {}).name || "—";
-  const compteMode = (m) => (m === "banque" ? "512" : m === "apayer" ? "401" : "530");
+  const compteMode = (m) => (m === "banque" ? compteOperation("banque") : m === "apayer" ? compteOperation("fournisseurs", "local") : compteOperation("caisse"));
   const maj = (id, fn) => setBtp((prev) => (prev || []).map((r) => (r.id === id ? fn(r) : r)));
   const ajouter = (rec) => setBtp((prev) => [...(prev || []), rec]);
   const ecrire = (date, label, lines, dossierId) => {
@@ -379,8 +380,8 @@ function BtpModule({ suppliers, btp, setBtp, entries, setEntries, accounts, setA
     if (!(amount > 0)) { showToast("Indiquez le montant de l'avance."); return; }
     if (!verifDate(fav.date, "enregistrer cette avance")) return;
     const cpt = compteMode(fav.mode === "banque" ? "banque" : "caisse");
-    btAjouterComptes(accounts, setAccounts, [cpt, "4191"]);
-    const e = ecrire(fav.date, "Avance de démarrage — " + s.name + " (" + nomClient(s.clientId) + ")", [{ account: cpt, debit: amount, credit: 0 }, { account: "4191", debit: 0, credit: amount }], s.id);
+    btAjouterComptes(accounts, setAccounts, [cpt, compteOperation("clients_acomptes")]);
+    const e = ecrire(fav.date, "Avance de démarrage — " + s.name + " (" + nomClient(s.clientId) + ")", [{ account: cpt, debit: amount, credit: 0 }, { account: compteOperation("clients_acomptes"), debit: 0, credit: amount }], s.id);
     maj(s.id, (r) => ({ ...r, avances: [...(r.avances || []), { id: btId(), date: fav.date, amount, mode: fav.mode, entryId: e.id, status: "valide" }] }));
     setFav({ ...fav, amount: "" }); showToast("Avance de " + fmt(amount) + " enregistrée."); logAudit("BTP", "Avance reçue", s.name + " — " + fmt(amount));
   };
@@ -402,8 +403,8 @@ function BtpModule({ suppliers, btp, setBtp, entries, setEntries, accounts, setA
     if (!(amount > 0) || amount > due + 0.004) { showToast("Le montant doit être compris entre 0 et la retenue à libérer (" + fmt(due) + ")."); return; }
     if (!verifDate(frt.date, "enregistrer cette libération")) return;
     const cpt = compteMode(frt.mode === "banque" ? "banque" : "caisse");
-    btAjouterComptes(accounts, setAccounts, [cpt, "4117"]);
-    const e = ecrire(frt.date, "Retenue de garantie encaissée — " + s.name + " (" + nomClient(s.clientId) + ")", [{ account: cpt, debit: amount, credit: 0 }, { account: "4117", debit: 0, credit: amount }], s.id);
+    btAjouterComptes(accounts, setAccounts, [cpt, compteOperation("retenues_garantie_clients")]);
+    const e = ecrire(frt.date, "Retenue de garantie encaissée — " + s.name + " (" + nomClient(s.clientId) + ")", [{ account: cpt, debit: amount, credit: 0 }, { account: compteOperation("retenues_garantie_clients"), debit: 0, credit: amount }], s.id);
     ajouter({ type: "retrel", id: btId(), siteId: s.id, date: frt.date, amount, mode: frt.mode, entryId: e.id, status: "valide" });
     setFrt({ ...frt, amount: "" }); showToast("Retenue de garantie encaissée : " + fmt(amount) + "."); logAudit("BTP", "Retenue libérée", s.name + " — " + fmt(amount));
   };
@@ -1195,8 +1196,8 @@ function BtpModule({ suppliers, btp, setBtp, entries, setEntries, accounts, setA
     if (!verifDate(today, "émettre cette situation")) return;
     const number = numero("DC", sits, today);
     const n = sits.filter((x) => x.siteId === site.id).reduce((m, x) => Math.max(m, x.n || 0), 0) + 1;
-    btAjouterComptes(accounts, setAccounts, ["411", "706", ...(c.retenue > 0 ? ["4117"] : []), ...(c.recup > 0 ? ["4191"] : []), ...(c.tca > 0 ? [cleTaxeCollectee()] : [])]);
-    const e = ecrire(today, "Situation n° " + n + " " + number + " — " + site.name + " (" + nomClient(site.clientId) + ")", [{ account: "411", debit: c.net, credit: 0 }, { account: "4117", debit: c.retenue, credit: 0 }, { account: "4191", debit: c.recup, credit: 0 }, { account: "706", debit: 0, credit: c.ht }, { account: cleTaxeCollectee(), debit: 0, credit: c.tca }], number);
+    btAjouterComptes(accounts, setAccounts, [compteOperation("clients", "haiti"), compteOperation("prestations_services"), ...(c.retenue > 0 ? [compteOperation("retenues_garantie_clients")] : []), ...(c.recup > 0 ? [compteOperation("clients_acomptes")] : []), ...(c.tca > 0 ? [cleTaxeCollectee()] : [])]);
+    const e = ecrire(today, "Situation n° " + n + " " + number + " — " + site.name + " (" + nomClient(site.clientId) + ")", [{ account: compteOperation("clients", "haiti"), debit: c.net, credit: 0 }, { account: compteOperation("retenues_garantie_clients"), debit: c.retenue, credit: 0 }, { account: compteOperation("clients_acomptes"), debit: c.recup, credit: 0 }, { account: compteOperation("prestations_services"), debit: 0, credit: c.ht }, { account: cleTaxeCollectee(), debit: 0, credit: c.tca }], number);
     const id = btId();
     const lignes = site.lines.map((l) => ({ id: l.id, label: l.label, unit: l.unit, qty: l.qty, pu: l.pu, prevQty: prevQty(site, l), cumQty: cum[l.id], montant: btR2(cum[l.id] * l.pu) }));
     ajouter({ type: "sit", id, number, n, date: today, siteId: site.id, clientId: site.clientId, cum, lignes, marche: btMarche(site), cumHt: c.cumHt, prevHt: c.prevHt, ht: c.ht, tcaRate: c.tca > 0 ? tcaRate : 0, tca: c.tca, ttc: c.ttc, retPct: Number(site.retPct) || 0, retenue: c.retenue, recup: c.recup, net: c.net, entryId: e.id, status: "emise", payments: [], createdAt: new Date().toISOString(), by: currentUserEmail || "" });
@@ -1211,8 +1212,8 @@ function BtpModule({ suppliers, btp, setBtp, entries, setEntries, accounts, setA
     if (amount > s.reste + 0.004) { showToast("Le montant dépasse le reste à payer (" + fmt(s.reste) + ")."); return; }
     if (!verifDate(pp.date, "enregistrer cet encaissement")) return;
     const cpt = compteMode(pp.mode === "banque" ? "banque" : "caisse");
-    btAjouterComptes(accounts, setAccounts, [cpt, "411"]);
-    const e = ecrire(pp.date, "Encaissement " + x.number + " — " + nomSite(x.siteId), [{ account: cpt, debit: amount, credit: 0 }, { account: "411", debit: 0, credit: amount }], x.id);
+    btAjouterComptes(accounts, setAccounts, [cpt, compteOperation("clients", "haiti")]);
+    const e = ecrire(pp.date, "Encaissement " + x.number + " — " + nomSite(x.siteId), [{ account: cpt, debit: amount, credit: 0 }, { account: compteOperation("clients", "haiti"), debit: 0, credit: amount }], x.id);
     maj(x.id, (r) => ({ ...r, payments: [...(r.payments || []), { id: btId(), date: pp.date, amount, mode: pp.mode, entryId: e.id, status: "valide", by: currentUserEmail || "" }] }));
     setPp({ ...pp, amount: "" }); showToast("Encaissement de " + fmt(amount) + " enregistré."); logAudit("BTP", "Situation encaissée", x.number + " — " + fmt(amount));
   };
@@ -1337,8 +1338,8 @@ function BtpModule({ suppliers, btp, setBtp, entries, setEntries, accounts, setA
     if (!(amount > 0) || amount > reste + 0.004) { showToast("Le montant doit être compris entre 0 et le reste à payer (" + fmt(reste) + ")."); return; }
     if (!verifDate(rg.date, "enregistrer ce règlement")) return;
     const cpt = compteMode(rg.mode === "banque" ? "banque" : "caisse");
-    btAjouterComptes(accounts, setAccounts, [cpt, "401"]);
-    const e = ecrire(rg.date, "Règlement " + (d.supplier || "fournisseur") + " — " + nomSite(d.siteId) + " — " + d.label, [{ account: "401", debit: amount, credit: 0 }, { account: cpt, debit: 0, credit: amount }], d.id);
+    btAjouterComptes(accounts, setAccounts, [cpt, compteOperation("fournisseurs", "local")]);
+    const e = ecrire(rg.date, "Règlement " + (d.supplier || "fournisseur") + " — " + nomSite(d.siteId) + " — " + d.label, [{ account: compteOperation("fournisseurs", "local"), debit: amount, credit: 0 }, { account: cpt, debit: 0, credit: amount }], d.id);
     maj(d.id, (r) => ({ ...r, settlements: [...(r.settlements || []), { id: btId(), date: rg.date, amount, mode: rg.mode, entryId: e.id, status: "valide" }] }));
     setRg({ ...rg, amount: "" }); showToast("Règlement de " + fmt(amount) + " enregistré."); logAudit("BTP", "Dette réglée", (d.supplier || "") + " — " + fmt(amount));
   };

@@ -5,6 +5,7 @@
 //   ecDownloadCsv, ecFmt, ecJournalRows, ecPlanRows, ecSortEntries, fmt, lettrageLines
 //   lettrageSuggest, nextLetterCode, rcR2, removeLettrage, rpSave, stockReconcile, supabase
 //   todayStr, uid, useEffect, useMemo, useState
+//   compteOperation
 // @exports AffectationResultatPanel, BankReconciliationPanel, ClotureAnnuellePanel, LettragePanel
 //   RevisionPanel
 // ═══ FIN DE L'EN-TÊTE ═══
@@ -426,8 +427,8 @@ function ClotureAnnuellePanel({ accounts, entries, setEntries, settings, setSett
     produitLines.forEach((a) => lines.push({ account: a.code, debit: -periodBalances[a.code], credit: 0 }));
     // Le résultat s'équilibre sur le Report à nouveau : au crédit si bénéfice
     // (augmente les capitaux propres), au débit si perte (les diminue).
-    if (resultat >= 0) lines.push({ account: "110", debit: 0, credit: resultat });
-    else lines.push({ account: "110", debit: -resultat, credit: 0 });
+    if (resultat >= 0) lines.push({ account: compteOperation("report_a_nouveau", "crediteur"), debit: 0, credit: resultat });
+    else lines.push({ account: compteOperation("report_a_nouveau", "debiteur"), debit: -resultat, credit: 0 });
     const entry = {
       id: uid(), date: closingDate, createdAt: new Date().toISOString(),
       label: `Clôture de l'exercice au ${closingDate} — Résultat : ${fmt(resultat)}`,
@@ -585,8 +586,8 @@ function AffectationResultatPanel({ accounts, setAccounts, entries, setEntries, 
       }
     });
 
-    const lines = [{ account: "110", debit: totalAffecte, credit: 0 }];
-    if (reserveAmount > 0) lines.push({ account: "106", debit: 0, credit: reserveAmount });
+    const lines = [{ account: compteOperation("report_a_nouveau", "crediteur"), debit: totalAffecte, credit: 0 }];
+    if (reserveAmount > 0) lines.push({ account: compteOperation("reserves", "statutaire"), debit: 0, credit: reserveAmount });
     proposedSplit.forEach((a) => {
       if (a.proposed > 0) lines.push({ account: `457.${a.code.split(".")[1]}`, debit: 0, credit: a.proposed });
     });

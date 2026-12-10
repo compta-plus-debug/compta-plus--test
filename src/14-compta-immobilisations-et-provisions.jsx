@@ -2,6 +2,7 @@
 // @module Compta immobilisations et provisions
 // @depends ASSET_CATEGORIES, _membership, detectAmountAnomaly, fmt, todayStr, uid, useAssistedAnomalyGate
 //   useBrouillon, useEffect, useState
+//   compteOperation
 // @exports AccrualsPanel, DeferralsPanel, ImmobilisationsPanel, RiskProvisionsPanel
 // ═══ FIN DE L'EN-TÊTE ═══
 // Registre des immobilisations — amortissement linéaire uniquement, dotations
@@ -58,7 +59,7 @@ function ImmobilisationsPanel({ accounts, assets, setAssets, entries, setEntries
       return;
     }
     const category = ASSET_CATEGORIES[Number(form.categoryIdx)];
-    const payAccount = form.paymentMode === "caisse" ? "530" : form.paymentMode === "banque" ? "512" : "404";
+    const payAccount = form.paymentMode === "caisse" ? compteOperation("caisse") : form.paymentMode === "banque" ? compteOperation("banque") : "404";
     const commit = () => {
     const entry = {
       id: uid(), date: form.acquisitionDate, createdAt: new Date().toISOString(),
@@ -443,8 +444,8 @@ function DeferralsPanel({ accounts, deferrals, setDeferrals, entries, setEntries
     }
     const counterAccount = form.type === "charge" ? "486" : "487";
     const payAccount = form.type === "charge"
-      ? (form.paymentMode === "caisse" ? "530" : form.paymentMode === "banque" ? "512" : "401")
-      : (form.paymentMode === "caisse" ? "530" : form.paymentMode === "banque" ? "512" : "411");
+      ? (form.paymentMode === "caisse" ? compteOperation("caisse") : form.paymentMode === "banque" ? compteOperation("banque") : compteOperation("fournisseurs", "local"))
+      : (form.paymentMode === "caisse" ? compteOperation("caisse") : form.paymentMode === "banque" ? compteOperation("banque") : "411");
     const commit = () => {
     const entry = {
       id: uid(), date: form.startDate, createdAt: new Date().toISOString(),
