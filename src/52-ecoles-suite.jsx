@@ -91,7 +91,7 @@ function EcolesRemises({ ecole, setEcole, year, students, fees, charges, canEdit
       tva = ecR2(tva + (r.red - ht)); total4111 = ecR2(total4111 + r.red);
     });
     if (total4111 > 0) {
-      const lines = [{ account: compteOperation("rabais_achats"), debit: ecR2(total4111 - tva), credit: 0 }];
+      const lines = [{ account: compteOperation("rabais_scolarite"), debit: ecR2(total4111 - tva), credit: 0 }];
       if (tva > 0) lines.push({ account: cleTaxeCollectee(), debit: tva, credit: 0 });
       lines.push({ account: compteOperation("clients_eleves"), debit: 0, credit: total4111 });
       if (typeof setAccounts === "function" && !accounts.some((a) => a.code === "709")) setAccounts((prev) => (prev.some((a) => a.code === "709") ? prev : [...prev, EC_COMPTE_REMISE]));

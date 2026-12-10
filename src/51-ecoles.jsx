@@ -150,7 +150,7 @@ function EcolesModule({ ecole: ecoleTout, setEcole: setEcoleBrut, entries, setEn
   const [tab, setTab] = useState(role === "Vendeur" ? "recus" : "apercu");
   // Les comptes de l'école sont créés par un administrateur ou un gestionnaire (le rôle Vendeur n'a pas le droit d'écrire le plan comptable)
   useEffect(() => {
-    if (canEdit && typeof setAccounts === "function" && Array.isArray(accounts) && accounts.length > 0) ecAjouterComptes(accounts, setAccounts, [compteOperation("clients_eleves"), compteOperation("scolarite"), compteOperation("inscription"), compteOperation("autres_frais_scolaires"), compteOperation("rabais_achats")]);
+    if (canEdit && typeof setAccounts === "function" && Array.isArray(accounts) && accounts.length > 0) ecAjouterComptes(accounts, setAccounts, [compteOperation("clients_eleves"), compteOperation("scolarite"), compteOperation("inscription"), compteOperation("autres_frais_scolaires"), compteOperation("rabais_scolarite")]);
   }, [canEdit, accounts.length]);
   const years = ecRows(ecole, "year");
   const classes = ecRows(ecole, "class");

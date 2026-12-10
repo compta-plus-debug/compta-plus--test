@@ -124,7 +124,7 @@ function ImmobilisationsPanel({ accounts, assets, setAssets, entries, setEntries
       newEntries.push({
         id: uid(), date: genDate, createdAt: new Date().toISOString(),
         label: `Dotation amortissement — ${a.name}`,
-        lines: [{ account: "6811", debit: dotation, credit: 0 }, { account: a.depreciationAccount, debit: 0, credit: dotation }],
+        lines: [{ account: compteOperation("dotations_amortissements", ["2183", "2184"].includes(a.assetAccount) ? "bureau" : "autres"), debit: dotation, credit: 0 }, { account: a.depreciationAccount, debit: 0, credit: dotation }],
       });
       count += 1; total += dotation;
       return { ...a, accumulatedDepreciation: (a.accumulatedDepreciation || 0) + dotation, lastDepreciationDate: genDate };
@@ -646,7 +646,7 @@ function RiskProvisionsPanel({ accounts, riskProvisions, setRiskProvisions, entr
       const entry = {
         id: uid(), date: form.date, createdAt: new Date().toISOString(),
         label: `Dotation provision pour risque — ${form.label}`,
-        lines: [{ account: "6815", debit: amount, credit: 0 }, { account: "151", debit: 0, credit: amount }],
+        lines: [{ account: compteOperation("dotations_provisions_risques"), debit: amount, credit: 0 }, { account: compteOperation("provisions_risques"), debit: 0, credit: amount }],
       };
       setEntries((prev) => [...prev, entry]);
       setRiskProvisions((prev) => [...prev, { id: uid(), label: form.label.trim(), date: form.date, currentAmount: amount, status: "en_cours", createdAt: new Date().toISOString() }]);
@@ -683,8 +683,8 @@ function RiskProvisionsPanel({ accounts, riskProvisions, setRiskProvisions, entr
       id: uid(), date: todayStr(), createdAt: new Date().toISOString(),
       label: `${isDotation ? "Dotation" : "Reprise"} provision pour risque — ${provision.label}`,
       lines: isDotation
-        ? [{ account: "6815", debit: delta, credit: 0 }, { account: "151", debit: 0, credit: delta }]
-        : [{ account: "151", debit: -delta, credit: 0 }, { account: "7815", debit: 0, credit: -delta }],
+        ? [{ account: compteOperation("dotations_provisions_risques"), debit: delta, credit: 0 }, { account: compteOperation("provisions_risques"), debit: 0, credit: delta }]
+        : [{ account: compteOperation("provisions_risques"), debit: -delta, credit: 0 }, { account: compteOperation("reprises_provisions_risques"), debit: 0, credit: -delta }],
     };
     setEntries((prev) => [...prev, entry]);
     setRiskProvisions((prev) => prev.map((p) => (p.id === provision.id ? { ...p, currentAmount: newAmount, status: newAmount === 0 ? "close" : "en_cours" } : p)));
@@ -700,7 +700,7 @@ function RiskProvisionsPanel({ accounts, riskProvisions, setRiskProvisions, entr
     const entry = {
       id: uid(), date: todayStr(), createdAt: new Date().toISOString(),
       label: `Reprise provision pour risque — ${provision.label}`,
-      lines: [{ account: "151", debit: -delta, credit: 0 }, { account: "7815", debit: 0, credit: -delta }],
+      lines: [{ account: compteOperation("provisions_risques"), debit: -delta, credit: 0 }, { account: compteOperation("reprises_provisions_risques"), debit: 0, credit: -delta }],
     };
     setEntries((prev) => [...prev, entry]);
     setRiskProvisions((prev) => prev.map((p) => (p.id === provision.id ? { ...p, currentAmount: 0, status: "close" } : p)));
