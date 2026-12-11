@@ -1021,7 +1021,7 @@ function AdminModule({
 
           <BluetoothPrinterCard showToast={showToast} settings={settings} />
 
-          <PlanComptablePanel settings={settings} setSettings={setSettings} entries={entries} isPrimaryAdmin={isPrimaryAdmin} showToast={showToast} logAudit={logAudit} />
+          <PlanComptablePanel settings={settings} setSettings={setSettings} entries={entries} isPrimaryAdmin={isPrimaryAdmin} showToast={showToast} logAudit={logAudit} setAccounts={setAccounts} products={products} setProducts={setProducts} />
 
           <StockMethodPanel settings={settings} setSettings={setSettings} accounts={accounts} entries={entries} setEntries={setEntries} products={products} isPrimaryAdmin={isPrimaryAdmin} showToast={showToast} logAudit={logAudit} />
 

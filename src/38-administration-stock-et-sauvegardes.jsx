@@ -3,6 +3,7 @@
 // @depends APP_VERSION, RotateCcw, computeBalances, fmt, isFutureDate, isLocked, todayStr, uid, useEffect
 //   PCN_DISPONIBLE
 //   useState
+//   DEFAULT_ACCOUNTS, PLAN_COMPTABLE_PCN, compteOperation, setPlanComptableCourant
 //   compteOperation
 // @exports BK_LABELS, PartialResetPanel, PlanComptablePanel, PricePolicyPanel, RestorePreviewModal, bkBalance, bkBuildFile, bkDiff, bkDownload
 //   bkVerify, rpSave
@@ -64,7 +65,7 @@ function PricePolicyPanel({ settings, setSettings, isPrimaryAdmin, showToast, lo
 // ── Changement de méthode de stock avec écriture de régularisation ─────────
 // Plan comptable de l'entreprise : choisi une fois, verrouillé dès la première écriture.
 // Les entreprises existantes restent sur le plan actuel. Le changement n'est proposé que lorsque PCN_DISPONIBLE est vrai.
-function PlanComptablePanel({ settings, setSettings, entries, isPrimaryAdmin, showToast, logAudit }) {
+function PlanComptablePanel({ settings, setSettings, entries, isPrimaryAdmin, showToast, logAudit, setAccounts, products, setProducts }) {
   const current = settings.planComptable === "pcn" && PCN_DISPONIBLE ? "pcn" : "actuel";
   const nbEcritures = (entries || []).filter((e) => e && !e.deleted).length;
   const verrouille = nbEcritures > 0;
@@ -73,6 +74,13 @@ function PlanComptablePanel({ settings, setSettings, entries, isPrimaryAdmin, sh
     if (!isPrimaryAdmin) { showToast("Seul l'administrateur principal peut changer le plan comptable."); return; }
     if (verrouille) { showToast("Le plan comptable est verrouillé : des écritures existent déjà pour cette entreprise."); return; }
     if (!window.confirm(`Passer au « ${nom(cible)} » ? Ce choix ne pourra plus être modifié après la première écriture.`)) return;
+    if (cible === "pcn") {
+      // Charge le plan PCN (comptes postables) ; garde les comptes personnalisés ; réaffecte les produits.
+      setPlanComptableCourant("pcn");
+      const chart = PLAN_COMPTABLE_PCN.filter((c) => c.postable).map((c) => ({ code: c.code, name: c.name, type: c.type }));
+      if (setAccounts) setAccounts((prev) => [...chart, ...prev.filter((a) => !DEFAULT_ACCOUNTS.some((d) => d.code === a.code) && !chart.some((c) => c.code === a.code))]);
+      if (setProducts) setProducts((prev) => prev.map((p) => p.type === "service" ? { ...p, account: compteOperation("prestations_services") } : p.type === "marchandise" ? { ...p, account: compteOperation("ventes_marchandises", p.provenance === "importe" ? "B_haiti" : "A_haiti") } : p));
+    }
     setSettings({ ...settings, planComptable: cible });
     logAudit("Administration", "Choix du plan comptable", `${nom(current)} → ${nom(cible)}`);
     showToast(`Plan comptable : ${nom(cible)}.`);
