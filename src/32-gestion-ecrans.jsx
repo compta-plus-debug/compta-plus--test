@@ -306,7 +306,7 @@ function BzAvoirs({ P }) {
     const target = purchases.find((p) => p.status === "à payer" && p.supplier === r.supplier && p.id !== r.purchaseId && bzR(p.amount) <= left + 0.005) || purchases.find((p) => p.status === "à payer" && p.supplier === r.supplier && bzR(p.amount) <= left + 0.005);
     if (!target) { showToast(`Aucun achat « à payer » de ${r.supplier} dont le montant soit couvert par cet avoir (${fmt(left)}). Utilisez le remboursement.`); return; }
     if (isLocked(today, settings)) { showToast(`Période clôturée jusqu'au ${settings.lockDate}.`); return; }
-    const e = simpleEntry(today, `Compensation retour ${r.number} sur achat « ${target.label} » (${r.supplier})`, compteOperation("fournisseurs"), compteOperation("fournisseurs_debiteurs"), bzR(target.amount));
+    const e = simpleEntry(today, `Compensation retour ${r.number} sur achat « ${target.label} » (${r.supplier})`, compteOperation("fournisseurs", "local"), compteOperation("fournisseurs_debiteurs"), bzR(target.amount));
     e.supplierReturnId = r.entryId;
     setEntries((prev) => [...prev, e]);
     setPurchases((prev) => prev.map((p) => (p.id === target.id ? { ...p, status: "payé", compensatedBy: r.number } : p)));

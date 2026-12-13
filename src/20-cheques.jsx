@@ -139,7 +139,7 @@ function ChequesPanel({ cheques, setCheques, entries, setEntries, invoices, setI
     if (!window.confirm(purchaseCancelled
       ? `Annuler le ${label(c)} ? L'achat lié est déjà annulé : seule la sortie de banque (${fmt(c.amount)}) sera contrepassée (le montant revient en banque), l'achat reste annulé.`
       : `Annuler le ${label(c)} ? Le montant (${fmt(c.amount)}) revient en banque et la dette fournisseur est rétablie (l'achat repasse « à payer »).`)) return;
-    const entry = simpleEntry(today, `Annulation ${label(c)}`, compteOperation("banque"), compteOperation("fournisseurs"), c.amount);
+    const entry = simpleEntry(today, `Annulation ${label(c)}`, compteOperation("banque"), compteOperation("fournisseurs", "local"), c.amount);
     entry.reconciled = false;
     setEntries((prev) => [...prev, entry]);
     if (!purchaseCancelled) setPurchases((prev) => prev.map((p) => (p.id === c.purchaseId ? { ...p, status: "à payer" } : p)));
@@ -190,7 +190,7 @@ function ChequesPanel({ cheques, setCheques, entries, setEntries, invoices, setI
     } else {
       const pur = payablePurchases.find((p) => String(p.id) === String(nf.purchaseId));
       if (!pur) { showToast("Choisissez l'achat à payer."); return; }
-      const ent = simpleEntry(today, `Paiement — ${pur.label} (${pur.supplier}) — chèque n° ${number}`, compteOperation("fournisseurs"), compteOperation("banque"), pur.amount);
+      const ent = simpleEntry(today, `Paiement — ${pur.label} (${pur.supplier}) — chèque n° ${number}`, compteOperation("fournisseurs", "local"), compteOperation("banque"), pur.amount);
       ent.reconciled = false;
       setEntries((prev) => [...prev, ent]);
       setPurchases((prev) => prev.map((x) => (x.id === pur.id ? { ...x, status: "payé" } : x)));

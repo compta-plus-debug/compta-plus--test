@@ -271,8 +271,8 @@ function AchatModule({ cheques, setCheques, accounts, entries, setEntries, suppl
       }
     }
     const supplier = suppliers.find((s) => s.id === Number(effSupplierId));
-    const payAccount = form.paymentMode === "caisse" ? compteOperation("caisse") : form.paymentMode === "banque" ? compteOperation("banque") : compteOperation("fournisseurs");
-    const label = `Achat — ${form.label} (${supplier?.name || "Fournisseur"})`;
+    const payAccount = form.paymentMode === "caisse" ? compteOperation("caisse") : form.paymentMode === "banque" ? compteOperation("banque") : compteOperation("fournisseurs", "local");
+    const label =`Achat — ${form.label} (${supplier?.name || "Fournisseur"})`;
     // Écriture d'achat : sans taxe déductible, l'écriture simple d'origine ; avec taxe : charge HT + 4456 au débit, règlement du total TTC au crédit.
     const buildPurchaseEntry = () => (retenueSource > 0
       ? { date: form.date, createdAt: new Date().toISOString(), label, lines: [
@@ -293,6 +293,11 @@ function AchatModule({ cheques, setCheques, accounts, entries, setEntries, suppl
       : { amountHT: undefined, tcaDeductible: undefined, supplierInvoiceNo: (supplierInvNo || "").trim() || undefined, ...retFields };
 
     const commitPurchase = () => {
+    // Garde-fou : aucune écriture ne part avec une ligne sans compte (ex. plan PCN sans compte correspondant).
+    if (buildPurchaseEntry().lines.some((l) => !l.account)) {
+      showToast("Compte comptable introuvable pour cet achat : vérifiez le plan comptable de l'entreprise avant d'enregistrer.");
+      return;
+    }
     if (editingPurchaseId) {
       const purchaseEntry = { ...buildPurchaseEntry(), id: editingPurchaseId };
       const updatedPurchase = { ...taxFields, supplier: supplier?.name || "Fournisseur", date: form.date, label: form.label, amount: amountTotal, paymentMode: form.paymentMode, status: form.paymentMode === "credit" ? "à payer" : "payé" };
@@ -516,7 +521,7 @@ function AchatModule({ cheques, setCheques, accounts, entries, setEntries, suppl
       showToast(`La période comptable est clôturée jusqu'au ${settings.lockDate} inclus. Impossible d'enregistrer un paiement aujourd'hui.`);
       return;
     }
-    const payEntry = simpleEntry(today, `Paiement — ${p.label} (${p.supplier})${cheque ? ` — chèque n° ${cheque.number}` : ""}`, compteOperation("fournisseurs"), compte, p.amount);
+    const payEntry = simpleEntry(today, `Paiement — ${p.label} (${p.supplier})${cheque ? ` — chèque n° ${cheque.number}` : ""}`, compteOperation("fournisseurs", "local"), compte, p.amount);
     if (cheque) payEntry.reconciled = false;
     setEntries((prev) => [...prev, payEntry]);
     setPurchases((prev) => prev.map((x) => (x.id === p.id ? { ...x, status: "payé" } : x)));

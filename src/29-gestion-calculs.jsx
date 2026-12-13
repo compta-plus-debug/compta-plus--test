@@ -187,7 +187,7 @@ function bzReceivePO(po, { suppliers, products, date, paymentMode, settings, acc
   const amount = bzR(lines.reduce((s, l) => s + Number(l.qty) * Number(l.unitCost), 0));
   const purchaseId = Date.now() * 1000 + 777;
   const supplier = po.supplierName || "Fournisseur";
-  const payAccount = paymentMode === "caisse" ? compteOperation("caisse") : paymentMode === "banque" ? compteOperation("banque") : compteOperation("fournisseurs");
+  const payAccount = paymentMode === "caisse" ? compteOperation("caisse") : paymentMode === "banque" ? compteOperation("banque") : compteOperation("fournisseurs", "local");
   const entry = { id: purchaseId, date, createdAt: new Date().toISOString(), label: `Achat — Réception ${po.number} (${supplier})`, lines: [{ account: compteOperation((settings && settings.stockValuationMethod === "actif") ? "stock_marchandises" : "achats_marchandises", "A"), debit: amount, credit: 0 }, { account: payAccount, debit: 0, credit: amount }] };
   const purchase = { id: purchaseId, date, createdAt: new Date().toISOString(), supplier, label: `Réception ${po.number}`, amount, paymentMode, status: paymentMode === "credit" ? "à payer" : "payé", lines: lines.map((l) => ({ productId: l.productId, qty: Number(l.qty), unitCost: Number(l.unitCost) })), poId: po.id };
   const movements = lines.map((l, i) => { const p = products.find((x) => String(x.id) === String(l.productId)); return { id: purchaseId + 1 + i, date, createdAt: new Date().toISOString(), productId: p ? p.id : l.productId, productName: p?.name || "", type: "entree", qty: Number(l.qty), reason: `Achat — Réception ${po.number} (${supplier})` }; });
