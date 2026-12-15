@@ -375,7 +375,7 @@ function BzAcomptes({ P }) {
   const deposits = bizdocs.filter((q) => q.type === "deposit").sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
   const expenses = bizdocs.filter((q) => q.type === "expense").sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
   const chargeAccounts = accounts.filter((a) => a.type === "Charge").sort((a, b) => String(a.code).localeCompare(String(b.code), undefined, { numeric: true }));
-  const effAcc = x.account || chargeAccounts[0]?.code || "";
+  const effAcc = x.account || ""; // pas de compte par défaut : il doit être choisi (voir v413)
   const patch = (id, p) => setBizdocs((prev) => prev.map((q) => (q.id === id ? { ...q, ...p } : q)));
   const names = [...new Set([...(clients || []).map((c) => c.name), ...invoices.map((i) => i.client)].filter(Boolean))];
   const lockedToday = () => { if (isLocked(todayStr(), settings)) { showToast(`Période clôturée jusqu'au ${settings.lockDate}.`); return true; } return false; };
@@ -481,7 +481,7 @@ function BzAcomptes({ P }) {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <BzField label="Employé"><input className={bzInp} style={bzInpS} value={x.employee} data-bz="exp-employee" onChange={(e) => setX({ ...x, employee: e.target.value })} /></BzField>
           <BzField label="Libellé"><input className={bzInp} style={bzInpS} value={x.label} data-bz="exp-label" onChange={(e) => setX({ ...x, label: e.target.value })} /></BzField>
-          <BzField label="Compte de charge"><select className={bzInp} style={bzInpS} value={effAcc} data-bz="exp-account" onChange={(e) => setX({ ...x, account: e.target.value })}>{chargeAccounts.map((a) => <option key={a.code} value={a.code}>{a.code} — {a.name}</option>)}</select></BzField>
+          <BzField label="Compte de charge"><select className={bzInp} style={bzInpS} value={effAcc} data-bz="exp-account" onChange={(e) => setX({ ...x, account: e.target.value })}><option value="">— Choisir un compte de charge —</option>{chargeAccounts.map((a) => <option key={a.code} value={a.code}>{a.code} — {a.name}</option>)}</select></BzField>
           <BzField label="Montant"><input type="number" min="0" className={bzInp} style={bzInpS} value={x.amount} data-bz="exp-amount" onChange={(e) => setX({ ...x, amount: e.target.value })} /></BzField>
         </div>
         <div className="mt-3"><button className="text-sm px-4 py-1.5 rounded" style={bzBtn} data-bz="exp-save" onClick={addExpense}>Soumettre</button></div>

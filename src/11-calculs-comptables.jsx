@@ -1,7 +1,7 @@
 // ═══ MODULE ═══
 // @module Calculs comptables
-// @depends uid
-// @exports balanceDue, computeBalances, computeKpis, monthLabel, periodLabel, resizeImage, simpleEntry
+// @depends uid, fmt
+// @exports balanceDue, computeBalances, computeKpis, confirmerSortieSoldeNegatif, monthLabel, periodLabel, resizeImage, simpleEntry
 //   stockReconcile, unwrapVersioned
 // ═══ FIN DE L'EN-TÊTE ═══
 const monthLabel = (d) => {
@@ -93,6 +93,15 @@ function computeBalances(accounts, entries) {
     });
   });
   return b;
+}
+
+// v413 — Avertissement avant une sortie de banque ou de caisse qui rendrait le compte négatif.
+// Retourne true si la sortie peut se faire (solde suffisant, ou l'utilisateur confirme).
+function confirmerSortieSoldeNegatif(accounts, entries, code, montant, libelle) {
+  if (!code) return true;
+  const solde = (computeBalances(accounts || [], entries || [])[code] || 0) - Number(montant || 0);
+  if (solde >= -0.004) return true;
+  return window.confirm(`Cette sortie ramène ${libelle} à un solde négatif de ${fmt(solde)}. Continuer quand même ?`);
 }
 
 function computeKpis(accounts, balances) {

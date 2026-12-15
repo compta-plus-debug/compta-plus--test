@@ -1,7 +1,7 @@
 // ═══ MODULE ═══
 // @module Achats
 // @depends AssistedPrincipleReminder, CheckCircle2, ChequeDialog, History, Pencil
-//   cleTaxeDeductible, compteOperation
+//   cleTaxeDeductible, compteOperation, confirmerSortieSoldeNegatif
 //   PendingRecommendationsBanner, Plus, RecordedStamp, RotateCcw, TAX_SYSTEMS, Trash2, X
 //   _membership, cleanSuggestionLabel, detectAmountAnomaly, detectDuplicateAnomaly
 //   detectRareAccountAnomaly, fmt, isFutureDate, isLocked, makeChequeRecord, normalizeClientName
@@ -96,7 +96,7 @@ function AchatModule({ cheques, setCheques, accounts, entries, setEntries, suppl
     date: todayStr(),
     supplierId: suppliers[0]?.id,
     label: "",
-    account: chargeAccounts[0]?.code,
+    account: "",
     amount: "",
     paymentMode: "credit", // caisse | banque | credit
   });
@@ -106,9 +106,11 @@ function AchatModule({ cheques, setCheques, accounts, entries, setEntries, suppl
   // réelle (choisir l'élément déjà affiché ne déclenche aucun changement) -> achat enregistré
   // sous « Fournisseur ». On remplit donc la valeur par défaut dès que la liste existe.
   const effSupplierId = form.supplierId || suppliers[0]?.id;
-  const effAccount = form.account || chargeAccounts[0]?.code;
+  // Aucun compte de charge par défaut : le premier compte de la liste (7071 Marchandises) recevait
+  // les loyers et autres achats divers sans que l'utilisateur le choisisse. Il faut le saisir.
+  const effAccount = form.account || "";
   useEffect(() => {
-    setForm((prev) => (prev.supplierId && prev.account) ? prev : { ...prev, supplierId: prev.supplierId || suppliers[0]?.id, account: prev.account || chargeAccounts[0]?.code });
+    setForm((prev) => (prev.supplierId) ? prev : { ...prev, supplierId: suppliers[0]?.id });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [suppliers, accounts]);
   // Fondation pour la future méthode de valorisation du stock (coût moyen pondéré) :
@@ -151,7 +153,8 @@ function AchatModule({ cheques, setCheques, accounts, entries, setEntries, suppl
     const product = merchandiseProducts.find((p) => String(p.id) === String(purchaseProductPick));
     if (!product) return;
     if (purchaseLines.some((l) => l.productId === product.id)) { showToast("Ce produit est déjà dans la liste — modifiez la ligne existante."); return; }
-    setPurchaseLines((prev) => [...prev, { productId: product.id, qty: "1", unitCost: product.costPrice || "" }]);
+    // Coût unitaire laissé vide : le coût moyen actuel n'est pas le prix payé au fournisseur.
+    setPurchaseLines((prev) => [...prev, { productId: product.id, qty: "1", unitCost: "" }]);
     setPurchaseProductPick("");
   };
   const updatePurchaseLine = (productId, field, value) => {
@@ -233,7 +236,7 @@ function AchatModule({ cheques, setCheques, accounts, entries, setEntries, suppl
         showToast("Ajoutez au moins un produit reçu avant d'enregistrer cet achat.");
         return;
       }
-      if (purchaseLines.some((l) => !(Number(l.qty) > 0) || !(Number(l.unitCost) >= 0))) {
+      if (purchaseLines.some((l) => !(Number(l.qty) > 0) || String(l.unitCost ?? "").trim() === "" || !(Number(l.unitCost) >= 0))) {
         showToast("Chaque ligne doit avoir une quantité et un coût unitaire valides.");
         return;
       }
@@ -242,11 +245,17 @@ function AchatModule({ cheques, setCheques, accounts, entries, setEntries, suppl
       showToast("Renseignez un libellé et un montant valide.");
       return;
     }
+    if ((purchaseKind === "simple" || editingPurchaseId) && !effAccount) {
+      showToast("Choisissez le compte de charge (ex. loyer) avant d'enregistrer cet achat.");
+      return;
+    }
     const tcaNum = taxDeductActive ? Math.round(Math.max(0, Number(tcaDeduct) || 0) * 100) / 100 : 0;
     if (tcaNum > Number(form.amount) + 0.005) {
       showToast(`La ${taxShort} déductible ne peut pas dépasser le montant hors taxe de l'achat.`);
       return;
     }
+    // v413 — avertissement si le règlement par banque rend le compte bancaire négatif.
+    if (form.paymentMode === "banque" && !confirmerSortieSoldeNegatif(accounts, entries, compteOperation("banque"), Number(form.amount) + tcaNum, "la banque")) return;
     const amountHT = Math.round(Number(form.amount) * 100) / 100;
     const retRate = retType && RET_TYPES[retType] ? RET_TYPES[retType].rate : 0;
     const retenueSource = retRate > 0 ? Math.round(amountHT * retRate) / 100 : 0;
@@ -396,7 +405,7 @@ function AchatModule({ cheques, setCheques, accounts, entries, setEntries, suppl
       date: p.date,
       supplierId: supplier?.id ?? suppliers[0]?.id,
       label: p.label,
-      account: entries.find((e) => e.id === p.id)?.lines?.find((l) => l.debit > 0)?.account || chargeAccounts[0]?.code,
+      account: entries.find((e) => e.id === p.id)?.lines?.find((l) => l.debit > 0)?.account || "",
       amount: p.amountHT != null ? p.amountHT : p.amount,
       paymentMode: p.paymentMode,
     });
@@ -521,6 +530,8 @@ function AchatModule({ cheques, setCheques, accounts, entries, setEntries, suppl
       showToast(`La période comptable est clôturée jusqu'au ${settings.lockDate} inclus. Impossible d'enregistrer un paiement aujourd'hui.`);
       return;
     }
+    // v413 — avertissement si le paiement par banque rend le compte bancaire négatif.
+    if (compte === compteOperation("banque") && !confirmerSortieSoldeNegatif(accounts, entries, compte, p.amount, "la banque")) return;
     const payEntry = simpleEntry(today, `Paiement — ${p.label} (${p.supplier})${cheque ? ` — chèque n° ${cheque.number}` : ""}`, compteOperation("fournisseurs", "local"), compte, p.amount);
     if (cheque) payEntry.reconciled = false;
     setEntries((prev) => [...prev, payEntry]);
@@ -640,6 +651,7 @@ function AchatModule({ cheques, setCheques, accounts, entries, setEntries, suppl
                   <label className="text-xs" style={{ color: "#8A8370" }}>Compte de charge</label>
                   <select value={effAccount} onChange={(e) => setForm({ ...form, account: e.target.value })}
                     className="w-full border rounded px-2 py-1.5 text-sm mt-1" style={{ borderColor: "#DDD6C4" }}>
+                    <option value="">— Choisir un compte de charge —</option>
                     {chargeAccounts.map((a) => <option key={a.code} value={a.code}>{a.code} — {a.name}</option>)}
                   </select>
                 </div>

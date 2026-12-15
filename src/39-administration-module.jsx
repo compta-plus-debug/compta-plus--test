@@ -292,8 +292,16 @@ function AdminModule({
   };
 
   const saveTax = () => {
-    setSettings({ ...settings, ...taxForm, taxRate: Number(taxForm.taxRate) });
-    showToast("Système de taxation mis à jour. Les nouveaux articles reprendront ce taux par défaut.");
+    const ancienTaux = Number(settings.taxRate);
+    const nouveauTaux = Number(taxForm.taxRate);
+    setSettings({ ...settings, ...taxForm, taxRate: nouveauTaux });
+    // v413 — Les articles qui suivaient l'ancien taux par défaut prennent le nouveau taux automatiquement.
+    // Les articles avec un taux particulier sont conservés (signalés dans le catalogue).
+    if (nouveauTaux !== ancienTaux) {
+      setProducts((prev) => prev.map((p) => (Number(p.tva) === ancienTaux ? { ...p, tva: nouveauTaux } : p)));
+      logAudit("Taxation", "Taux par défaut modifié", `${ancienTaux}% → ${nouveauTaux}% (articles suivant le défaut mis à jour)`);
+    }
+    showToast("Système de taxation mis à jour. Les articles suivant le taux par défaut ont été mis à jour ; les articles à taux particulier sont inchangés.");
   };
 
   const saveLockDate = () => {

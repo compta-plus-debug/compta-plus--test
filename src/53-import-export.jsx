@@ -1,7 +1,7 @@
 // ═══ MODULE ═══
 // @module Import export
 // @depends EC_CSS, StatsBloc, ecBorder, ecBtn, ecBtnGold, ecDateFr, ecInput, ecPastille, ecTelecharger
-//   cleTaxeCollectee, cleTaxeDeductible, compteOperation
+//   cleTaxeCollectee, cleTaxeDeductible, compteOperation, confirmerSortieSoldeNegatif
 //   fmt, isFutureDate, isLocked, statMois, statSomme, todayStr, uid, useBrouillon, useState, cpLoadChunk
 // @exports ImportExportModule
 // ═══ FIN DE L'EN-TÊTE ═══
@@ -297,6 +297,8 @@ function ImportExportModule({ impex, setImpex, entries, setEntries, accounts, se
     const amount = ieR2(ff.amount);
     if (!(amount > 0)) { showToast("Indiquez un montant en gourdes supérieur à zéro."); return; }
     if (!verifDate(ff.date, "enregistrer ce frais")) return;
+    // v413 — avertissement si le paiement par banque rend le compte bancaire négatif.
+    if (ff.mode === "banque" && !confirmerSortieSoldeNegatif(accounts, entries, compteOperation("banque"), amount, "la banque")) return;
     const def = IE_FRAIS.find((x) => x[0] === ff.kind) || IE_FRAIS[0];
     const label = ff.label.trim() || def[1];
     const compte = def[2] === "tca" ? cleTaxeDeductible() : def[2] === "acompte" ? compteOperation("acompte_impot_importation") : compteApproche;
@@ -325,6 +327,8 @@ function ImportExportModule({ impex, setImpex, entries, setEntries, accounts, se
     if (!verifDate(fp.date, "enregistrer ce règlement")) return;
     const dette = ieR2(usd * d.rate), paye = ieR2(usd * rate), ecart = ieR2(paye - dette);
     const cpt = fp.mode === "banque" ? compteOperation("banque") : compteOperation("caisse");
+    // v413 — avertissement si le règlement par banque rend le compte bancaire négatif.
+    if (fp.mode === "banque" && !confirmerSortieSoldeNegatif(accounts, entries, cpt, paye, "la banque")) return;
     const CPT_FOURN = compteOperation("fournisseurs", "etranger"), CPT_PERTE = compteOperation("pertes_change"), CPT_GAIN = compteOperation("gains_change");
     ieAjouterComptes(accounts, setAccounts, [CPT_FOURN, cpt, ecart > 0 ? CPT_PERTE : CPT_GAIN]);
     const lines = [{ account: CPT_FOURN, debit: dette, credit: 0 }, { account: cpt, debit: 0, credit: paye }];
