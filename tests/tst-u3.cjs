@@ -12,6 +12,8 @@ const pageInit=()=>{try{sessionStorage.clear()}catch(e){}};
  await mod(p,'Achat et fournisseurs');
  ok('champ TCA déductible présent',(await p.locator('[data-testid="achat-tca"]').count())===1);
  await p.getByPlaceholder('Ex : Achat fournitures de bureau').fill('Papeterie');
+ // v413 : plus de compte de charge par défaut — on en choisit un (le premier de la liste).
+ await p.locator('select').filter({has:p.locator('option',{hasText:'Choisir un compte de charge'})}).first().selectOption({index:1});
  await p.locator('input[type=number]').first().fill('1000');
  await p.locator('[data-testid="achat-tca"]').fill('100');
  await p.locator('[data-testid="achat-facture-fournisseur"]').fill('F-114');await p.waitForTimeout(250);
