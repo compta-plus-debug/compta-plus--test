@@ -5,7 +5,7 @@
 //   _membership, detectAmountAnomaly, detectDuplicateAnomaly, detectRareAccountAnomaly, fmt
 //   isFutureDate, isLocked, rangModule, simpleEntry, todayStr, uid, useAssistedAnomalyGate
 //   useBrouillon, useMemo, useState
-//   compteOperation
+//   compteOperation, confirmerSortieSoldeNegatif
 // @exports CaisseBanqueModule
 // ═══ FIN DE L'EN-TÊTE ═══
 const COUNTERPART_TYPES = ["Actif", "Passif", "Capitaux propres", "Charge", "Produit"];
@@ -72,6 +72,8 @@ function CaisseBanqueModule({ cheques, setCheques, invoices, setInvoices, purcha
       showToast(`La période comptable est clôturée jusqu'au ${settings.lockDate} inclus. Impossible d'enregistrer une opération à cette date.`);
       return;
     }
+    // v414 — avertissement si le décaissement rend la caisse ou la banque négative.
+    if (form.sens === "sortie" && !confirmerSortieSoldeNegatif(accounts, entries, compteCode, Number(form.amount), tab === "caisse" ? "la caisse" : "la banque")) return;
     const debit = form.sens === "entree" ? compteCode : form.counterpart;
     const credit = form.sens === "entree" ? form.counterpart : compteCode;
     const commitOp = () => {
