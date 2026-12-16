@@ -1,7 +1,7 @@
 // ═══ MODULE ═══
 // @module Declarations fiscales
 // @depends HEADER_RGB, MENTION_EXPERT, downloadTablePDF, fmt, pdfSafe, useState
-//   cleTaxeDeductible
+//   cleTaxeDeductible, compteOperation
 // @exports CalendrierFiscalPanel, ComparatifPanel, DeclarationIRPanel, DeclarationTCAPanel
 //   FISCAL_RULES_VALIDATED, RetenuesPrestationsPanel, VersementsAnnuelsPanel
 // ═══ FIN DE L'EN-TÊTE ═══
@@ -752,9 +752,10 @@ function ComparatifPanel({ entries, accounts, planTier }) {
 // honoraires, prestations et intérêts sont lus des achats, selon le compte de charge utilisé.
 function versementNatureDuCompte(code) {
   const c = String(code || "");
-  if (c.startsWith("613")) return "Loyers";
+  // Comptes par clé logique (valable sur les deux plans) ; les préfixes restent pour les codes du plan actuel.
+  if (c.startsWith("613") || [compteOperation("loyers"), compteOperation("loyer_locaux")].includes(c)) return "Loyers";
   if (c.startsWith("622")) return "Honoraires et prestations de services";
-  if (c.startsWith("66")) return "Intérêts";
+  if (c.startsWith("66") || c === compteOperation("interets_emprunts")) return "Intérêts";
   return "";
 }
 function VersementsAnnuelsPanel({ payslips, employees, purchases, suppliers, entries, settings }) {

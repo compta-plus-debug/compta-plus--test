@@ -1,7 +1,8 @@
 // ═══ MODULE ═══
 // @module Clés d'opération (plan comptable)
 // @depends planComptableCourant, PLAN_COMPTABLE_PCN
-// @exports CLES_OPERATION, compteOperation, cleDuCompteActuel
+// @exports CLES_OPERATION, compteOperation, cleDuCompteActuel, typeDuCompte, estCompteTresorerie, estCompteClient
+//   estCompteCharge, estCompteProduit
 
 // Table des clés logiques : chaque opération de l'application est désignée par une clé ; le compte réel
 // dépend du plan de l'entreprise (actuel ou PCN). Source des codes actuels : codes utilisés dans src/.
@@ -173,4 +174,37 @@ const compteOperation = (cle, variante) => {
 const cleDuCompteActuel = (code) => {
   const ligne = CLES_OPERATION.find((l) => l.actuel === String(code));
   return ligne ? ligne.cle : null;
+};
+
+// Identification d'un compte par sa nature, selon le plan en vigueur (sans lire le début du code).
+// Plan actuel : le préfixe reste la règle (comportement inchangé). Plan PCN : le type officiel
+// du compte dans PLAN_COMPTABLE_PCN (Actif, Passif, Capitaux propres, Charge, Produit).
+// typeDuCompte renvoie null pour le plan actuel ou un compte absent du PCN.
+const typeDuCompte = (code) => {
+  if (planComptableCourant() === "actuel") return null;
+  const c = String(code || "");
+  const compte = PLAN_COMPTABLE_PCN.find((x) => x.code === c);
+  return compte ? compte.type : null;
+};
+// Trésorerie : caisse, banque (y compris succursales 1112/1113) et effets à encaisser.
+const estCompteTresorerie = (code) => {
+  const c = String(code || "");
+  if (planComptableCourant() === "actuel") return c.startsWith("5");
+  return [compteOperation("caisse"), compteOperation("banque"), compteOperation("cheques_a_encaisser")].includes(c) || /^(101|111[1-3])$/.test(c);
+};
+// Clients : 411 (plan actuel) ; 1311, 1312 et 1313 (PCN).
+const estCompteClient = (code) => {
+  const c = String(code || "");
+  if (planComptableCourant() === "actuel") return c.startsWith("411");
+  return /^131[1-3]$/.test(c);
+};
+const estCompteCharge = (code) => {
+  const t = typeDuCompte(code);
+  if (t) return t === "Charge";
+  return String(code || "").startsWith("6");
+};
+const estCompteProduit = (code) => {
+  const t = typeDuCompte(code);
+  if (t) return t === "Produit";
+  return String(code || "").startsWith("7");
 };

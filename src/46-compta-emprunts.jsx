@@ -1,7 +1,7 @@
 // ═══ MODULE ═══
 // @module Compta emprunts
 // @depends FX_GAIN_ACCOUNT, FX_LOSS_ACCOUNT, FX_USD_ACCOUNT, fmt, fmtFx, fmtRate, fxRateOn, fxcCostOut
-//   fxcPosition, isLocked, todayStr, uid, useState
+//   fxcPosition, isLocked, todayStr, uid, useState, estCompteTresorerie, compteOperation
 // @exports LoansPanel, loansTotals
 // ═══ FIN DE L'EN-TÊTE ═══
 // Emprunts (v236, dollars v237) — tableau d'amortissement, déblocage, échéances, remboursement anticipé,
@@ -237,10 +237,11 @@ function LoansPanel({ accounts, setAccounts, loans, setLoans, entries, setEntrie
   const baseCur = settings.currency || "HTG";
   const rates = settings.fxRates || [];
   const usdPos = fxcPosition(entries);
-  const allTreasury = accounts.filter((a) => a.type === "Actif" && String(a.code).startsWith("5"));
+  const allTreasury = accounts.filter((a) => a.type === "Actif" && estCompteTresorerie(a.code));
   const treasury = allTreasury.filter((a) => a.code !== FX_USD_ACCOUNT.code);
   const treasuryUsd = allTreasury.some((a) => a.code === FX_USD_ACCOUNT.code) ? allTreasury : [...allTreasury, FX_USD_ACCOUNT];
-  const defaultTreasury = (treasury.find((a) => a.code === "512") || treasury[0] || { code: "512" }).code;
+  const cptBanque = compteOperation("banque") || "512";
+  const defaultTreasury = (treasury.find((a) => a.code === cptBanque) || treasury[0] || { code: cptBanque }).code;
   const money = (loan, n) => (loanIsFx(loan) ? fmtFx(n, loan.currency) : fmt(n));
   const blank = {
     name: "", kind: "banque", lender: "", principal: "", annualRate: "", startDate: today, freq: "monthly", count: "12",

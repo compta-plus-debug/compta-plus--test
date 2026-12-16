@@ -5,7 +5,7 @@
 //   MENTION_EXPERT_COURTE, Printer, RetenuesPrestationsPanel, SimpleDonutChart, SimpleLineChart, compteOperation
 //   VersementsAnnuelsPanel, computeBalances, downloadEtatsFinanciersPDF, downloadTablePDF
 //   ecBalanceRows, ecCsv, ecDownloadCsv, ecJournalRows, fmt, loansTotals, monthLabel, rangModule
-//   todayStr, useBackNav, useMemo, useState
+//   todayStr, useBackNav, useMemo, useState, estCompteTresorerie
 // @exports BilanClasseView, RapportsModule, bilanClasse
 // ═══ FIN DE L'EN-TÊTE ═══
 function buildLedger(entries, accountCode, from, to) {
@@ -40,10 +40,10 @@ function fmtDC(n) {
 function bdAccountSection(a) {
   const c = String(a.code);
   if (a.type === "Actif") {
+    if (estCompteTresorerie(c)) return "treso"; // caisse, banque, effets à encaisser : selon le plan en vigueur
     if (c.startsWith("28") || c.startsWith("29")) return "amort";
     if (c.startsWith("2")) return "immo";
     if (c.startsWith("37") || c.startsWith("39")) return "stocks";
-    if (c.startsWith("5")) return "treso";
     return "creances"; // clients, factures à établir, provisions clients, charges constatées d'avance, autres actifs
   }
   if (a.type === "Capitaux propres") return "capitaux";
@@ -177,7 +177,7 @@ function fluxClassOf(code) {
 function fluxSplit(entry) {
   const out = { exploitation: 0, investissement: 0, financement: 0 };
   const lines = entry.lines || [];
-  const isCash = (a) => a === "530" || a === "512";
+  const isCash = (a) => estCompteTresorerie(a);
   if (!lines.some((l) => isCash(l.account))) return out;
   lines.forEach((l) => {
     if (isCash(l.account)) return;

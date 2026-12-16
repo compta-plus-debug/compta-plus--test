@@ -2,7 +2,7 @@
 // @module Gestion reprise et rapports
 // @depends BZ_ATT_MAX_COUNT, BzAttLink, BzCard, BzEmpty, asstApplyFix, bzDiffDays, bzExcelRead, bzFixDate
 //   bzNoAccent, bzNum, bzParseCSV, bzR, bzReadText, bzStoreAttachment, fmt, pjPickMark, todayStr, compteOperation
-//   uid, useMemo, useState
+//   uid, useMemo, useState, estCompteClient
 // @exports BzJustificatifs, BzRapportBanque, BzReprise
 // ═══ FIN DE L'EN-TÊTE ═══
 // K:REP:START
@@ -222,7 +222,7 @@ function repSalesBankReport({ entries, bankLines, from, to, windowDays }) {
         if (d <= 0 || /^70/.test(l.account)) return;
         if (l.account === compteOperation("banque")) sales.banque = bzR(sales.banque + d);
         else if (l.account === compteOperation("caisse")) sales.caisse = bzR(sales.caisse + d);
-        else if (/^411/.test(l.account)) sales.credit = bzR(sales.credit + d);
+        else if (estCompteClient(l.account)) sales.credit = bzR(sales.credit + d);
         else if (l.account === compteOperation("cheques_a_encaisser")) sales.cheques = bzR(sales.cheques + d);
         else sales.autres = bzR(sales.autres + d);
       });

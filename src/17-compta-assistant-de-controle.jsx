@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Compta assistant de controle
-// @depends asstHowToBlocs, stockReconcile, todayStr, uid, useState
+// @depends asstHowToBlocs, stockReconcile, todayStr, uid, useState, typeDuCompte, estCompteCharge, estCompteProduit
 // @exports AssistantPanel, asstApplyFix, asstScan
 // ═══ FIN DE L'EN-TÊTE ═══
 // === A:PURE ===
@@ -33,6 +33,8 @@ const ASST_NEUTRAL_LABEL = /cl[ôo]ture|exercice|report|affectation|r[ée]gulari
 function asstIsNeutralized(e) { return !!e.cancelledBy || !!e.reversalOf; }
 function asstAccountType(code) {
   const c = String(code || "");
+  const typePcn = typeDuCompte(c);
+  if (typePcn) return typePcn;
   if (c.startsWith("1")) return "Capitaux propres";
   if (c.startsWith("6")) return "Charge";
   if (c.startsWith("7")) return "Produit";
@@ -72,10 +74,10 @@ function asstScan({ entries, accounts, settings, today, hasSecurityPin, lastBack
       const bad = lines.find((l) => {
         const code = String(l.account || "");
         if (/^(603|609|709|666|766)/.test(code)) return false;
-        return (code.startsWith("6") && Number(l.credit) > 0) || (code.startsWith("7") && Number(l.debit) > 0);
+        return (estCompteCharge(code) && Number(l.credit) > 0) || (estCompteProduit(code) && Number(l.debit) > 0);
       });
       if (bad) {
-        push({ key: "sens:" + e.id, severity: "medium", category: "compta", title: "Sens débit/crédit probablement inversé", detail: `${lab(e)} : le compte ${bad.account} (${known.get(bad.account)?.name || "?"}) ${String(bad.account).startsWith("6") ? "est crédité alors qu'une charge se débite" : "est débité alors qu'un produit se crédite"}.`, entryId: e.id,
+        push({ key: "sens:" + e.id, severity: "medium", category: "compta", title: "Sens débit/crédit probablement inversé", detail: `${lab(e)} : le compte ${bad.account} (${known.get(bad.account)?.name || "?"}) ${estCompteCharge(bad.account) ?"est crédité alors qu'une charge se débite" : "est débité alors qu'un produit se crédite"}.`, entryId: e.id,
           fix: locked(e.date) ? null : { kind: "swap", entryId: e.id, preview: "Contrepasser l'écriture puis ajouter une écriture corrigée avec les colonnes débit/crédit inversées." } });
       }
     }
