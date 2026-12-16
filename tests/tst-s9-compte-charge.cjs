@@ -24,5 +24,7 @@ ok(/function confirmerSortieSoldeNegatif\(/.test(calc) && /@exports[^\n]*confirm
 ok(/confirmerSortieSoldeNegatif\(accounts, entries, compteOperation\("banque"\)/.test(src), "achats : avertissement avant règlement par banque");
 const ie = fs.readFileSync(path.join(__dirname, "..", "src", "53-import-export.jsx"), "utf8");
 ok((ie.match(/confirmerSortieSoldeNegatif\(accounts, entries/g) || []).length === 2, "import-export : avertissement sur frais et règlements par banque");
+const cb = fs.readFileSync(path.join(__dirname, "..", "src", "21-caisse-et-banque.jsx"), "utf8");
+ok(/form\.sens === "sortie" && !confirmerSortieSoldeNegatif\(accounts, entries, compteCode/.test(cb), "caisse et banque : avertissement avant décaissement");
 console.log(fails === 0 ? "fails=0 TOUT PASSE" : `fails=${fails}`);
 process.exit(fails ? 1 : 0);
