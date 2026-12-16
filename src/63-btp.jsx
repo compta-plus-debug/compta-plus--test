@@ -1,7 +1,7 @@
 // ═══ MODULE ═══
 // @module Btp
 // @depends EC_CSS, Plus, StatsBloc, ecBorder, ecBtn, ecBtnGold, ecDateFr, ecInput, ecPastille
-//   cleTaxeCollectee
+//   cleTaxeCollectee, planComptableCourant
 //   ecTelecharger, fmt, isFutureDate, isLocked, statMois, statSomme, todayStr, uid, useBrouillon
 //   useEffect, useState, cpLoadChunk
 //   compteOperation
@@ -25,6 +25,11 @@
 // Les comptes 706, 4117, 4191, 601, 661, 611, 622, 618 et 628 sont à confirmer avec l'expert-comptable.
 
 const BT_DEPENSES = [["materiaux", "Matériaux", "601"], ["maindoeuvre", "Main-d'œuvre (ouvriers, journaliers)", "661"], ["soustraitance", "Sous-traitance", "611"], ["engins", "Location d'engins et de matériel", "622"], ["transport", "Transport", "618"], ["autre", "Autres frais de chantier", "628"]];
+// v416 — compte réel d'une nature de dépense de chantier dans le plan en vigueur.
+// Les natures liées à une clé logique passent par compteOperation ; les autres n'ont pas de compte PCN :
+// en plan actuel, on garde le code ; en PCN, rien (la dépense n'est pas enregistrée).
+const BT_CLE_NATURE = { "601": "achats_materiaux_chantier", "611": "sous_traitance" };
+const btCompteNature = (code) => (BT_CLE_NATURE[code] ? compteOperation(BT_CLE_NATURE[code]) : (planComptableCourant() === "actuel" ? code : null));
 const BT_ETATS = [["preparation", "En préparation"], ["encours", "En cours"], ["suspendu", "Suspendu"], ["termine", "Terminé"]];
 const BT_COMPTES = {
   "411": { name: "Clients", type: "Actif" },
@@ -1314,7 +1319,9 @@ function BtpModule({ suppliers, btp, setBtp, entries, setEntries, accounts, setA
     if (fd.mode === "apayer" && !fd.supplier.trim()) { showToast("Pour une dépense à payer plus tard, indiquez le fournisseur ou le sous-traitant."); return; }
     if (!verifDate(fd.date, "enregistrer cette dépense")) return;
     const def = BT_DEPENSES.find((x) => x[0] === fd.kind) || BT_DEPENSES[0];
-    const compte = def[2], cpt = compteMode(fd.mode);
+    const compte = btCompteNature(def[2]), cpt = compteMode(fd.mode);
+    // v416 — pas de compte dans le plan en vigueur : on n'enregistre pas (plutôt qu'un compte du plan actuel).
+    if (!compte) { showToast("Cette nature de dépense de chantier n'a pas de compte dans le plan en vigueur. Choisissez une autre nature."); return; }
     const label = fd.label.trim() || def[1];
     btAjouterComptes(accounts, setAccounts, [compte, cpt]);
     const e = ecrire(fd.date, "Chantier " + nomSite(fd.siteId) + " — " + label + (fd.supplier.trim() ? " (" + fd.supplier.trim() + ")" : ""), [{ account: compte, debit: amount, credit: 0 }, { account: cpt, debit: 0, credit: amount }], fd.siteId);

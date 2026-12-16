@@ -1,7 +1,7 @@
 // ═══ MODULE ═══
 // @module Gestion reprise et rapports
 // @depends BZ_ATT_MAX_COUNT, BzAttLink, BzCard, BzEmpty, asstApplyFix, bzDiffDays, bzExcelRead, bzFixDate
-//   bzNoAccent, bzNum, bzParseCSV, bzR, bzReadText, bzStoreAttachment, fmt, pjPickMark, todayStr
+//   bzNoAccent, bzNum, bzParseCSV, bzR, bzReadText, bzStoreAttachment, fmt, pjPickMark, todayStr, compteOperation
 //   uid, useMemo, useState
 // @exports BzJustificatifs, BzRapportBanque, BzReprise
 // ═══ FIN DE L'EN-TÊTE ═══
@@ -220,14 +220,14 @@ function repSalesBankReport({ entries, bankLines, from, to, windowDays }) {
       L.forEach((l) => {
         const d = bzR((Number(l.debit) || 0) - (Number(l.credit) || 0));
         if (d <= 0 || /^70/.test(l.account)) return;
-        if (l.account === "512") sales.banque = bzR(sales.banque + d);
-        else if (l.account === "530") sales.caisse = bzR(sales.caisse + d);
+        if (l.account === compteOperation("banque")) sales.banque = bzR(sales.banque + d);
+        else if (l.account === compteOperation("caisse")) sales.caisse = bzR(sales.caisse + d);
         else if (/^411/.test(l.account)) sales.credit = bzR(sales.credit + d);
-        else if (l.account === "5112") sales.cheques = bzR(sales.cheques + d);
+        else if (l.account === compteOperation("cheques_a_encaisser")) sales.cheques = bzR(sales.cheques + d);
         else sales.autres = bzR(sales.autres + d);
       });
     }
-    const net = bzR(L.filter((l) => l.account === "512").reduce((s, l) => s + (Number(l.debit) || 0) - (Number(l.credit) || 0), 0));
+    const net = bzR(L.filter((l) => l.account === compteOperation("banque")).reduce((s, l) => s + (Number(l.debit) || 0) - (Number(l.credit) || 0), 0));
     if (net > 0) bookIn.push({ id: e.id, date: e.date, label: e.label || "", amount: net, sale: rev !== 0 });
   });
   const bankIn = (bankLines || []).filter((b) => b.amount > 0 && inR(b.date));

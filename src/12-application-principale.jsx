@@ -1,7 +1,7 @@
 // ═══ MODULE ═══
 // @module Application principale
 // @depends APP_VERSION, AchatModule, deconnexionSecurisee, AdminMfaEnforcer, AdminModule, AgriModule, AnnouncementsBanner
-//   setPlanComptableCourant, PCN_DISPONIBLE
+//   setPlanComptableCourant, PCN_DISPONIBLE, compteOperation
 //   BZ_ACCOUNTS, Boxes, BtpModule, CRMModule, CURRENT_CURRENCY, CabinetSpace, CaisseBanqueModule
 //   CentreDeGestionModule, ComingSoon, ComptaModule, CreditCard, DEFAULT_ACCOUNTS, DEFAULT_CLIENTS
 //   DEFAULT_PRODUCTS, DEFAULT_SETTINGS, DEFAULT_SUPPLIERS, DEFAULT_USERS, Dashboard, EcolesModule
@@ -1675,7 +1675,7 @@ function App() {
       const jour = (e.date || "").slice(0, 10);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(jour)) return;
       (e.lines || []).forEach((l) => {
-        if (l.account !== "512" && l.account !== "530") return;
+        if (l.account !== compteOperation("banque") && l.account !== compteOperation("caisse")) return;
         parJour[jour] = (parJour[jour] || 0) + Number(l.debit || 0) - Number(l.credit || 0);
       });
     });

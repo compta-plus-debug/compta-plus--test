@@ -2,7 +2,7 @@
 // @module Rapports et bilans
 // @depends CalendrierFiscalPanel, ComparatifPanel, DeclarationIRPanel, DeclarationTCAPanel, Download
 //   EC_BALANCE_COLS, EC_JOURNAL_COLS, FileDown, GroupedTabNav, MENTION_EXPERT
-//   MENTION_EXPERT_COURTE, Printer, RetenuesPrestationsPanel, SimpleDonutChart, SimpleLineChart
+//   MENTION_EXPERT_COURTE, Printer, RetenuesPrestationsPanel, SimpleDonutChart, SimpleLineChart, compteOperation
 //   VersementsAnnuelsPanel, computeBalances, downloadEtatsFinanciersPDF, downloadTablePDF
 //   ecBalanceRows, ecCsv, ecDownloadCsv, ecJournalRows, fmt, loansTotals, monthLabel, rangModule
 //   todayStr, useBackNav, useMemo, useState
@@ -607,7 +607,7 @@ function RapportsModule({ payslips, employees, suppliers, accounts, balances, in
         // tout le reste → exploitation. Purement une lecture des écritures déjà
         // enregistrées : aucune donnée n'est créée ni modifiée par cet écran.
         const cashMovement = (entry) =>
-          (entry.lines || []).reduce((s, l) => s + (l.account === "530" || l.account === "512" ? Number(l.debit || 0) - Number(l.credit || 0) : 0), 0);
+          (entry.lines || []).reduce((s, l) => s + (l.account === compteOperation("caisse") || l.account === compteOperation("banque") ? Number(l.debit || 0) - Number(l.credit || 0) : 0), 0);
 
         const periodEntries = entries.filter((e) => (!fluxFrom || e.date >= fluxFrom) && (!fluxTo || e.date <= fluxTo) && cashMovement(e) !== 0);
         const buckets = { exploitation: [], investissement: [], financement: [] };
@@ -620,7 +620,7 @@ function RapportsModule({ payslips, employees, suppliers, accounts, balances, in
 
         const tresorerie = (upTo) => entries
           .filter((e) => (!upTo || e.date <= upTo))
-          .reduce((s, e) => s + (e.lines || []).reduce((s2, l) => s2 + ((l.account === "530" || l.account === "512") ? Number(l.debit || 0) - Number(l.credit || 0) : 0), 0), 0);
+          .reduce((s, e) => s + (e.lines || []).reduce((s2, l) => s2 + ((l.account === compteOperation("caisse") || l.account === compteOperation("banque")) ? Number(l.debit || 0) - Number(l.credit || 0) : 0), 0), 0);
         const tresorerieDebut = fluxFrom ? tresorerie(new Date(new Date(fluxFrom).getTime() - 86400000).toISOString().slice(0, 10)) : 0;
         const tresorerieFin = tresorerie(fluxTo || null);
 

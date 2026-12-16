@@ -325,7 +325,7 @@ function DevisesPanel({ accounts, setAccounts, entries, setEntries, settings, se
             <div className="mt-3"><label className="text-xs" style={{ color: "#8A8370" }}>Précision (banque, objet — facultatif)</label><input value={chg.note} maxLength={80} onChange={(e) => setChg({ ...chg, note: e.target.value })} className={inputCls} style={inputStyle} data-testid="fxc-note" /></div>
             <div className="text-xs mt-3 p-2 rounded" style={{ background: "#FAF8F1", color: "#152238" }} data-testid="fxc-preview">
               {!chgPlan ? "Saisissez le montant en dollars et le taux pour voir l'écriture."
-                : chg.type === "buy" ? `Dollars acquis : ${fmtFx(chgUsd, "USD")} valorisés ${fmt(chgPlan.cost)}${chgFee > 0 ? ` + frais ${fmt(chgFee)}` : ""} · sort de ${chg.account === "530" ? "la caisse" : "la banque"} : ${fmt(chgPlan.total)}`
+                : chg.type === "buy" ? `Dollars acquis : ${fmtFx(chgUsd, "USD")} valorisés ${fmt(chgPlan.cost)}${chgFee > 0 ? ` + frais ${fmt(chgFee)}` : ""} · sort de ${chg.account === compteOperation("caisse") ? "la caisse" : "la banque"} : ${fmt(chgPlan.total)}`
                 : usdPos.usd <= 0 ? "Le compte en dollars est vide : rien à vendre."
                   : `Vente : encaissé ${fmt(chgPlan.net)}${chgFee > 0 ? ` (après frais ${fmt(chgFee)})` : ""} · coût des dollars vendus ${fmt(chgPlan.costOut)} · ${chgPlan.diff === 0 ? "aucun écart de change" : chgPlan.diff > 0 ? `gain de change de ${fmt(chgPlan.diff)}` : `perte de change de ${fmt(-chgPlan.diff)}`}`}
             </div>

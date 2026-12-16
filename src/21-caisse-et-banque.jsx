@@ -244,8 +244,8 @@ function CaisseBanqueModule({ cheques, setCheques, invoices, setInvoices, purcha
 
       <div className="flex gap-1 mb-6 overflow-x-auto">
         {[
-          ["caisse", "Caisse (530)"],
-          ["banque", "Banque (512)"],
+          ["caisse", `Caisse (${CPT_CAISSE})`],
+          ["banque", `Banque (${CPT_BANQUE})`],
           ["transfert", "Dépôt / Retrait"],
           ["cheques", "Chèques"],
           ["performance", "Performance des dépenses"],
@@ -283,14 +283,14 @@ function CaisseBanqueModule({ cheques, setCheques, invoices, setInvoices, purcha
       {tab === "transfert" && (
         <div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-            <Card label="Solde caisse (530)" value={soldeCaisse} accent={soldeCaisse >= 0 ? "#0F6B5C" : "#A6432F"} />
-            <Card label="Solde banque (512)" value={soldeBanque} accent={soldeBanque >= 0 ? "#0F6B5C" : "#A6432F"} />
+            <Card label={`Solde caisse (${CPT_CAISSE})`} value={soldeCaisse} accent={soldeCaisse >= 0 ? "#0F6B5C" : "#A6432F"} />
+            <Card label={`Solde banque (${CPT_BANQUE})`} value={soldeBanque} accent={soldeBanque >= 0 ? "#0F6B5C" : "#A6432F"} />
           </div>
 
           <div className="bg-white rounded-lg p-6 mb-6" style={{ border: "1px solid #E4DFD1" }}>
             <div className="display text-lg mb-1" style={{ color: "#152238" }}>Dépôt en banque / Retrait</div>
             <p className="text-xs mb-4" style={{ color: "#7A7460" }}>
-              Mouvement d'argent entre la caisse et la banque. Les comptes sont fixés automatiquement : un dépôt débite la banque (512) et crédite la caisse (530) ; un retrait fait l'inverse. Ce n'est ni une recette ni une dépense.
+              Mouvement d'argent entre la caisse et la banque. Les comptes sont fixés automatiquement : un dépôt débite la banque ({CPT_BANQUE}) et crédite la caisse ({CPT_CAISSE}) ; un retrait fait l'inverse. Ce n'est ni une recette ni une dépense.
             </p>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4 items-end">
               <div>

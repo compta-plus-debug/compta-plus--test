@@ -256,7 +256,7 @@ function ComptaModule({ accounts, setAccounts, entries, setEntries: setEntriesPr
     const clientName = (m && m[2]) || "Client comptant";
     const debitLine = entry.lines.find((l) => l.debit > 0);
     const total = debitLine ? debitLine.debit : entry.lines.reduce((s, l) => s + l.debit, 0);
-    const paymentMode = debitLine?.account === "512" ? "banque" : debitLine?.account === "411" ? "credit" : "caisse";
+    const paymentMode = debitLine?.account === compteOperation("banque") ? "banque" : debitLine?.account === compteOperation("clients", "haiti") ? "credit" : "caisse";
     if (!window.confirm(`Recréer la facture ${number} (${clientName}, ${fmt(total)}) à partir de cette écriture ? Le détail des articles vendus ne peut pas être récupéré depuis le journal — seul le montant total sera reconstitué. Vous pourrez ajouter une note à la main si besoin.`)) return;
     setInvoices((prev) => [...prev, {
       id: entry.invoiceId, number, date: entry.date, client: clientName,
@@ -282,7 +282,7 @@ function ComptaModule({ accounts, setAccounts, entries, setEntries: setEntriesPr
       const clientName = (m && m[2]) || "Client comptant";
       const debitLine = entry.lines.find((l) => l.debit > 0);
       const total = debitLine ? debitLine.debit : entry.lines.reduce((s, l) => s + l.debit, 0);
-      const paymentMode = debitLine?.account === "512" ? "banque" : debitLine?.account === "411" ? "credit" : "caisse";
+      const paymentMode = debitLine?.account === compteOperation("banque") ? "banque" : debitLine?.account === compteOperation("clients", "haiti") ? "credit" : "caisse";
       return {
         id: entry.invoiceId, number, date: entry.date, client: clientName,
         lines: [], globalDiscountPct: 0, globalDiscountAmtInput: 0, globalDiscountAmount: 0, fees: [],
