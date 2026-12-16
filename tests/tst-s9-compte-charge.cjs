@@ -47,4 +47,24 @@ console.log(fails === 0 ? "fails=0 TOUT PASSE" : `fails=${fails}`);
   console.log(f2 === 0 ? "fails(v416)=0 TOUT PASSE" : `fails(v416)=${f2}`);
   if (f2) process.exitCode = 1;
 }
+// v417 — étape 1 (suite) : natures de compte par clé ou par type du plan, sans préfixe figé.
+{
+  const rd = (f) => fs.readFileSync(path.join(__dirname, "..", "src", f), "utf8");
+  const k73 = rd("73-cles-operation.jsx"), c35 = rd("35-rapports-et-bilans.jsx"), c46 = rd("46-compta-emprunts.jsx");
+  const c28 = rd("28-declarations-fiscales.jsx"), c33 = rd("33-gestion-reprise-et-rapports.jsx"), c17 = rd("17-compta-assistant-de-controle.jsx");
+  const c09 = rd("09-assistance-et-anomalies.jsx");
+  let f3 = 0;
+  const ok3 = (cond, msg) => { if (!cond) { f3++; console.log("ECHEC — " + msg); } else console.log("OK — " + msg); };
+  ok3(/const estCompteTresorerie = /.test(k73) && /const estCompteClient = /.test(k73) && /const typeDuCompte = /.test(k73), "clés : helpers de trésorerie, clients et type déclarés");
+  ok3(/return c\.startsWith\("5"\);/.test(k73) && /return \/\^131\[1-3\]\$\/\.test\(c\);/.test(k73), "clés : plan actuel garde 5x / 411 ; PCN : 1311-1313");
+  ok3(/estCompteTresorerie\(c\)\) return "treso"/.test(c35) && /const isCash = \(a\) => estCompteTresorerie\(a\)/.test(c35), "bilan et flux : trésorerie selon le plan en vigueur");
+  ok3(!/c\.startsWith\("5"\)\) return "treso"/.test(c35), "bilan : plus de rubrique trésorerie par préfixe 5");
+  ok3(/estCompteTresorerie\(a\.code\)/.test(c46) && /compteOperation\("banque"\) \|\| "512"/.test(c46) && !/startsWith\("5"\)\);/.test(c46), "emprunts : trésorerie et banque par plan");
+  ok3(/compteOperation\("loyers"\)/.test(c28) && /compteOperation\("interets_emprunts"\)/.test(c28), "versements : loyers et intérêts par clé (PCN 7473 / 75101)");
+  ok3(/else if \(estCompteClient\(l\.account\)\)/.test(c33) && !/\/\^411\//.test(c33), "gestion reprise : clients par clé (PCN 131x)");
+  ok3(/const typePcn = typeDuCompte\(c\);/.test(c17) && /estCompteCharge\(code\)/.test(c17), "assistant : type de compte du PCN lu dans le plan");
+  ok3((c09.match(/estCompte(Charge|Produit)\(acc\.code\)/g) || []).length === 4 && !/acc\.code\.startsWith\("[67]"\)/.test(c09), "anomalies : sens débit/crédit par type de compte");
+  console.log(f3 === 0 ? "fails(v417)=0 TOUT PASSE" : `fails(v417)=${f3}`);
+  if (f3) process.exitCode = 1;
+}
 process.exit(process.exitCode || (fails ? 1 : 0));
