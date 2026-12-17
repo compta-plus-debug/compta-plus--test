@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Transport
-// @depends EC_CSS, Plus, StatsBloc, cpLoadChunk, ecBorder, ecBtn, ecBtnGold, ecDateFr, ecInput, ecPastille
+// @depends compteNature, MSG_NATURE_SANS_COMPTE, EC_CSS, Plus, StatsBloc, cpLoadChunk, ecBorder, ecBtn, ecBtnGold, ecDateFr, ecInput, ecPastille
 //   cleTaxeCollectee
 //   ecTelecharger, fmt, isFutureDate, isLocked, statMois, statSomme, todayStr, uid, useBrouillon
 //   useState
@@ -461,7 +461,8 @@ function TransportModule({ suppliers, transport, setTransport, entries, setEntri
     if (fd.mode === "apayer" && !fd.supplier.trim()) { showToast("Pour une dépense à payer plus tard, indiquez le fournisseur."); return; }
     if (!verifDate(fd.date, "enregistrer cette dépense")) return;
     const def = TR_DEPENSES.find((x) => x[0] === fd.kind) || TR_DEPENSES[0];
-    const compte = def[2], cpt = compteMode(fd.mode);
+    const compte = compteNature(def[2]), cpt = compteMode(fd.mode);
+    if (!compte) { showToast(MSG_NATURE_SANS_COMPTE); return; }
     const label = fd.label.trim() || def[1];
     trAjouterComptes(accounts, setAccounts, [compte, cpt]);
     const e = ecrire(fd.date, "Véhicule " + nomVeh(fd.vehicleId) + " — " + label, [{ account: compte, debit: amount, credit: 0 }, { account: cpt, debit: 0, credit: amount }], fd.vehicleId);

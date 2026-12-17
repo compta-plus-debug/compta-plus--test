@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Services
-// @depends CURRENCIES, CURRENT_CURRENCY, EC_CSS, Plus, StatsBloc, cpLoadChunk, ecBorder, ecBtn, ecBtnGold, ecDateFr
+// @depends compteNature, MSG_NATURE_SANS_COMPTE, CURRENCIES, CURRENT_CURRENCY, EC_CSS, Plus, StatsBloc, cpLoadChunk, ecBorder, ecBtn, ecBtnGold, ecDateFr
 //   cleTaxeCollectee
 //   ecInput, ecPastille, ecTelecharger, isFutureDate, isLocked, statMois, statSomme, todayStr, uid
 //   useBrouillon, useState
@@ -448,6 +448,8 @@ function ServicesModule({ suppliers, services, setServices, entries, setEntries,
     if (!(amount > 0)) { showToast("Indiquez le montant (en gourdes, au plus 100 milliards)."); return; }
     const def = SV_DEPENSES.find((x) => x[0] === fd.kind) || SV_DEPENSES[0];
     const sansEcr = !def[2];
+    const compte = sansEcr ? "" : compteNature(def[2]);
+    if (!sansEcr && !compte) { showToast(MSG_NATURE_SANS_COMPTE); return; }
     if (!sansEcr && fd.mode === "apayer" && !fd.supplier.trim()) { showToast("Pour une dépense à payer plus tard, indiquez le fournisseur."); return; }
     if (!verifDate(fd.date, "enregistrer cette dépense")) return;
     const mode = sansEcr ? "salaires" : fd.mode;
@@ -455,7 +457,7 @@ function ServicesModule({ suppliers, services, setServices, entries, setEntries,
     const label = fd.label.trim() || natureDep(fd.kind);
     const id = svId();
     let e = null;
-    if (!sansEcr) { svAjouterComptes(accounts, setAccounts, [def[2], cpt]); e = ecrire(fd.date, "Services — " + label, [{ account: def[2], debit: amount, credit: 0 }, { account: cpt, debit: 0, credit: amount }], id); }
+    if (!sansEcr) { svAjouterComptes(accounts, setAccounts, [compte, cpt]); e = ecrire(fd.date, "Services — " + label, [{ account: compte, debit: amount, credit: 0 }, { account: cpt, debit: 0, credit: amount }], id); }
     ajouter({ type: "dep", id, date: fd.date, kind: fd.kind, label, supplier: fd.supplier.trim(), amount, mode, entryId: e ? e.id : "", status: "valide", settlements: [], by: currentUserEmail || "" });
     setFd({ ...fd, label: "", amount: "", supplier: "" });
     showToast("Dépense enregistrée : " + svM(amount) + "."); logAudit("Services et prestations", "Dépense", label + " — " + svM(amount));

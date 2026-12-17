@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Stock
-// @depends ArrowDownCircle, ArrowUpCircle, AssistedPrincipleReminder, PendingRecommendationsBanner, Plus
+// @depends codeAffiche, ArrowDownCircle, ArrowUpCircle, AssistedPrincipleReminder, PendingRecommendationsBanner, Plus
 //   RecordedStamp, Trash2, _membership, detectAmountAnomaly, fmt, isLocked, rangModule
 //   resolveMembership, stockReconcile, supabase, todayStr, uid, useAssistedAnomalyGate, useBackNav
 //   useBrouillon, useEffect, useMemo, useState
@@ -414,7 +414,7 @@ function StockModule({ products, setProducts, movements, setMovements, accounts,
                   {rec.ok ? "Le stock correspond à la comptabilité" : "Le stock ne correspond pas à la comptabilité"}
                 </div>
                 <div className="text-xs" style={{ color: "#5C5640" }}>
-                  Valeur du stock en rayon (quantités × coût) : <span className="tabular font-medium">{fmt(rec.stockValue)}</span> · Compte 370 « Stock de marchandises » : <span className="tabular font-medium">{fmt(rec.bal370)}</span>{!rec.ok && <> · Écart : <span className="tabular font-medium">{fmt(rec.gap)}</span></>}
+                  Valeur du stock en rayon (quantités × coût) : <span className="tabular font-medium">{fmt(rec.stockValue)}</span> · Compte {codeAffiche("370")} « Stock de marchandises » : <span className="tabular font-medium">{fmt(rec.bal370)}</span>{!rec.ok && <> · Écart : <span className="tabular font-medium">{fmt(rec.gap)}</span></>}
                 </div>
                 {!rec.ok && <div className="text-xs mt-1" style={{ color: "#5C5640" }}>Faites un inventaire physique (Gestion avancée → Inventaire), ou régularisez dans Administration → Méthode de valorisation du stock.</div>}
               </div>

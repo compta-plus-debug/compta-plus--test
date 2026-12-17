@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Compta emprunts
-// @depends FX_GAIN_ACCOUNT, FX_LOSS_ACCOUNT, FX_USD_ACCOUNT, fmt, fmtFx, fmtRate, fxRateOn, fxcCostOut
+// @depends codeAffiche, FX_GAIN_ACCOUNT, FX_LOSS_ACCOUNT, FX_USD_ACCOUNT, fmt, fmtFx, fmtRate, fxRateOn, fxcCostOut
 //   fxcPosition, isLocked, todayStr, uid, useState, estCompteTresorerie, compteOperation
 // @exports LoansPanel, loansTotals
 // ═══ FIN DE L'EN-TÊTE ═══
@@ -673,7 +673,7 @@ function LoansPanel({ accounts, setAccounts, loans, setLoans, entries, setEntrie
                   <div>{lab("Taux d'estimation (aujourd'hui)")}<input type="number" min="0" step="any" data-testid="loan-latent-rate" className={inp + " text-right tabular"} style={{ ...bd, width: 130 }} value={latentRates[loan.id] !== undefined ? latentRates[loan.id] : ""} placeholder={fxRateOn(rates, loan.currency, today) ? String(fxRateOn(rates, loan.currency, today)) : "Taux"} onChange={(e) => setLatentRates({ ...latentRates, [loan.id]: e.target.value })} /></div>
                   <div style={{ color: "#152238" }}>
                     {value === null ? "Saisissez un taux pour estimer l'écart de change latent." : <>Dette estimée à ce taux : <b className="tabular" data-testid="loan-latent-value">{fmt(value)}</b> · écart latent estimé : <b className="tabular" data-testid="loan-latent-diff" style={{ color: latent >= 0 ? "#0F6B5C" : "#A6432F" }}>{latent >= 0 ? "gain " : "perte "}{fmt(Math.abs(latent))}</b></>}
-                    <div style={{ color: "#8A8370" }}>Estimation indicative : cet écart n'est pas comptabilisé. Seuls les écarts réalisés aux paiements sont inscrits (666 / 766).</div>
+                    <div style={{ color: "#8A8370" }}>Estimation indicative : cet écart n'est pas comptabilisé. Seuls les écarts réalisés aux paiements sont inscrits ({codeAffiche("666")} / {codeAffiche("766")}).</div>
                   </div>
                 </div>
               );

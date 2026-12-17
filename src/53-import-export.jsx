@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Import export
-// @depends EC_CSS, StatsBloc, ecBorder, ecBtn, ecBtnGold, ecDateFr, ecInput, ecPastille, ecTelecharger
+// @depends codeAffiche, EC_CSS, StatsBloc, ecBorder, ecBtn, ecBtnGold, ecDateFr, ecInput, ecPastille, ecTelecharger
 //   cleTaxeCollectee, cleTaxeDeductible, compteOperation, confirmerSortieSoldeNegatif
 //   fmt, isFutureDate, isLocked, statMois, statSomme, todayStr, uid, useBrouillon, useState, cpLoadChunk
 // @exports ImportExportModule
@@ -450,7 +450,7 @@ function ImportExportModule({ impex, setImpex, entries, setEntries, accounts, se
             <div key={t} className="ec-kpi"><div className="text-xs" style={{ color: "#8A8370" }}>{l}</div><div className="text-sm font-semibold tabular" data-testid={t} style={{ color: "#152238" }}>{v}</div></div>))}
         </div>
         {canEdit && !figee && <button onClick={() => comptabiliserFactureImp(d)} className="px-3 py-2 rounded text-sm mb-4" style={ecBtnGold} data-testid="ie-imp-comptabiliser">Comptabiliser la facture du fournisseur</button>}
-        {figee && <div className="text-xs mb-4" style={{ color: "#0F6B5C" }}>✓ Facture comptabilisée : {fmt(d.invoiceHTG)} dus au fournisseur (compte 401).</div>}
+        {figee && <div className="text-xs mb-4" style={{ color: "#0F6B5C" }}>✓ Facture comptabilisée : {fmt(d.invoiceHTG)} dus au fournisseur (compte {codeAffiche("401")}).</div>}
 
         <div className="display text-base mb-2" style={{ color: "#152238" }}>Droits, taxes et frais d'approche</div>
         <div className="text-xs p-2 rounded mb-3" style={{ background: "#F4F1E6", color: "#5B563F" }}>Estimation d'après vos réglages (à confirmer avec la déclaration en douane et votre expert-comptable) : droits <b className="tabular" data-testid="ie-est-duty">{fmt(est.duty)}</b> · vérification <b className="tabular">{fmt(est.verif)}</b> · 2 % <b className="tabular">{fmt(est.cfgdct)}</b> · TCA <b className="tabular" data-testid="ie-est-tca">{fmt(est.tca)}</b>. Les montants réels se saisissent ci-dessous, tels qu'ils figurent sur la quittance de douane.
@@ -684,7 +684,7 @@ function ImportExportModule({ impex, setImpex, entries, setEntries, accounts, se
             <div key={t} className="ec-kpi"><div className="text-xs" style={{ color: "#8A8370" }}>{l}</div><div className="text-sm font-semibold tabular" data-testid={t} style={{ color: "#152238" }}>{v}</div></div>))}
         </div>
         {canEdit && !figee && <button onClick={() => comptabiliserFactureExp(d)} className="px-3 py-2 rounded text-sm mb-4" style={ecBtnGold} data-testid="ie-exp-comptabiliser">Comptabiliser la facture d'exportation</button>}
-        {figee && <div className="text-xs mb-4" style={{ color: "#0F6B5C" }}>✓ Facture comptabilisée : {fmt(d.invoiceHTG)} à recevoir du client (compte 411).</div>}
+        {figee && <div className="text-xs mb-4" style={{ color: "#0F6B5C" }}>✓ Facture comptabilisée : {fmt(d.invoiceHTG)} à recevoir du client (compte {codeAffiche("411")}).</div>}
         <div className="display text-base mb-2" style={{ color: "#152238" }}>Frais d'exportation</div>
         <div className="ec-wrap"><table className="ec-table"><thead><tr><th className="text-left">Date</th><th className="text-left">Frais</th><th className="text-left">Payé par</th><th className="text-right">Montant</th><th className="text-left">État</th><th></th></tr></thead>
           <tbody>{(d.costs || []).map((x) => (<tr key={x.id} data-testid="ie-exp-frais-ligne" style={{ opacity: x.status === "annulé" ? 0.55 : 1 }}><td>{ecDateFr(x.date)}</td><td>{x.label}</td><td className="text-xs">{x.mode === "banque" ? "Banque" : x.mode === "apayer" ? "À payer (fournisseur)" : "Caisse"}</td><td className="text-right tabular">{fmt(x.amount)}</td><td>{x.status === "annulé" ? ecPastille("Annulé", "neutre") : ecPastille("Valide", "ok")}</td>

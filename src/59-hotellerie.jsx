@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Hotellerie
-// @depends EC_CSS, StatsBloc, cpLoadChunk, ecBorder, ecBtn, ecBtnGold, ecDateFr, ecInput, ecPastille, ecTelecharger
+// @depends codeAffiche, EC_CSS, StatsBloc, cpLoadChunk, ecBorder, ecBtn, ecBtnGold, ecDateFr, ecInput, ecPastille, ecTelecharger
 //   cleTaxeCollectee
 //   isFutureDate, isLocked, statMois, statSomme, todayStr, uid, useState
 //   compteOperation
@@ -549,7 +549,7 @@ function HotelModule({ hotel, setHotel, entries, setEntries, accounts, setAccoun
           {reg.sejourOn && <div className="mb-2">{lab("Montant par adulte et par nuit")}<input type="number" min="0" step="0.01" value={reg.sejour} onChange={(e) => setFr({ ...reg, sejour: e.target.value })} data-testid="hotel-sejour-montant" className={ecInput + " tabular"} style={{ ...ecBorder, maxWidth: 180 }} /></div>}
           <label className="flex items-center gap-2 text-sm mb-2"><input type="checkbox" checked={!!reg.tcaOn} onChange={(e) => setFr({ ...reg, tcaOn: e.target.checked })} data-testid="hotel-tca" />Ajouter la TCA ({Number(settings.taxRate) || 0} %) sur l'hébergement et les services</label>
           <button onClick={saveCfg} className="px-3 py-2 rounded text-sm" style={ecBtnGold} data-testid="hotel-reglages-enregistrer">Enregistrer</button>
-          <div className="text-xs mt-2" style={{ color: "#7A7460" }}>Rien n'est activé tant que vous ne le décidez pas. La taxe de séjour est gardée en compte 4476 (à reverser à qui de droit). Taux et obligations à confirmer avec votre expert-comptable.</div></div>
+          <div className="text-xs mt-2" style={{ color: "#7A7460" }}>Rien n'est activé tant que vous ne le décidez pas. La taxe de séjour est gardée en compte {codeAffiche("4476")} (à reverser à qui de droit). Taux et obligations à confirmer avec votre expert-comptable.</div></div>
       </div>)}
     </div>
   );

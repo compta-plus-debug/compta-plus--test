@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Declarations fiscales
-// @depends HEADER_RGB, MENTION_EXPERT, downloadTablePDF, fmt, pdfSafe, useState
+// @depends codeAffiche, HEADER_RGB, MENTION_EXPERT, downloadTablePDF, fmt, pdfSafe, useState
 //   cleTaxeDeductible, compteOperation
 // @exports CalendrierFiscalPanel, ComparatifPanel, DeclarationIRPanel, DeclarationTCAPanel
 //   FISCAL_RULES_VALIDATED, RetenuesPrestationsPanel, VersementsAnnuelsPanel
@@ -832,7 +832,7 @@ function VersementsAnnuelsPanel({ payslips, employees, purchases, suppliers, ent
     <div className="bg-white rounded-lg p-6" style={{ border: "1px solid #E4DFD1" }}>
       <div className="text-sm font-medium mb-1" style={{ color: "#152238" }}>Liste annuelle des versements (article 95)</div>
       <p className="text-xs mb-4" style={{ color: "#8A8370" }}>
-        Chaque entreprise déclare, entre le 1er et le 31 octobre, les sommes versées durant l'exercice précédent (salaires, boni, primes, loyers, honoraires, prestations, intérêts…) avec les retenues à la source, en identifiant chaque bénéficiaire (nom et NIF). Salaires et primes viennent des bulletins de paie ; loyers, honoraires et prestations, intérêts viennent des achats d'après le compte de charge (613, 622, 66). Les dividendes, commissions, jetons de présence et autres versements ne sont pas calculés : ajoutez-les à la main sur le formulaire. Les retenues des articles 96 et 97 saisies dans Achats sont reprises avec leur retenue.
+        Chaque entreprise déclare, entre le 1er et le 31 octobre, les sommes versées durant l'exercice précédent (salaires, boni, primes, loyers, honoraires, prestations, intérêts…) avec les retenues à la source, en identifiant chaque bénéficiaire (nom et NIF). Salaires et primes viennent des bulletins de paie ; loyers, honoraires et prestations, intérêts viennent des achats d'après le compte de charge ({codeAffiche("613")}, {codeAffiche("622")}, 66). Les dividendes, commissions, jetons de présence et autres versements ne sont pas calculés : ajoutez-les à la main sur le formulaire. Les retenues des articles 96 et 97 saisies dans Achats sont reprises avec leur retenue.
       </p>
       <FiscalValidationNotice />
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">

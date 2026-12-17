@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Gestion ecrans
-// @depends BzAttLink, BzCard, BzEmpty, BzField, BzLinesEditor, BzStatus, Receipt, TAX_SYSTEMS
+// @depends codeAffiche, BzAttLink, BzCard, BzEmpty, BzField, BzLinesEditor, BzStatus, Receipt, TAX_SYSTEMS
 //   asstApplyFix, bzAddDays, bzApplyCreditToInvoice, bzBtn, bzBtn2, bzBudgetActuals
 //   bzBuildCreditInvoice, bzCalcLines, bzCreditNoteEntry, bzDepositLeft, bzDiffDays, bzExcelRead
 //   bzForecast, bzInp, bzInpS, bzInvBalance, bzInventoryDiff, bzInventoryEntries, bzInvoiceText
@@ -391,7 +391,7 @@ function BzAcomptes({ P }) {
     setEntries((prev) => [...prev, e]);
     setBizdocs((prev) => [...prev, { id, type: "deposit", number, date: today, createdAt: new Date().toISOString(), client: d.client.trim(), amount: amt, applied: 0, refunded: 0, mode: d.mode, note: d.note, status: "disponible", entryId: e.id }]);
     setD({ client: "", amount: "", mode: "caisse", note: "" });
-    showToast(`Acompte ${number} de ${fmt(amt)} encaissé (compte 419 — avances clients).`);
+    showToast(`Acompte ${number} de ${fmt(amt)} encaissé (compte ${codeAffiche("419")} — avances clients).`);
     logAudit("Gestion", "Acompte client", `${number} — ${d.client.trim()} — ${fmt(amt)}`);
   };
   const openInv = (client) => bzOpenInvoices(invoices).filter((i) => normalizeClientName(i.client) === normalizeClientName(client));

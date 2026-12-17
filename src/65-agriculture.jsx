@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Agriculture
-// @depends CURRENCIES, CURRENT_CURRENCY, EC_CSS, Plus, StatsBloc, cpLoadChunk, ecBorder, ecBtn, ecBtnGold, ecDateFr
+// @depends compteNature, MSG_NATURE_SANS_COMPTE, CURRENCIES, CURRENT_CURRENCY, EC_CSS, Plus, StatsBloc, cpLoadChunk, ecBorder, ecBtn, ecBtnGold, ecDateFr
 //   cleTaxeCollectee
 //   ecInput, ecPastille, ecTelecharger, fmt, isFutureDate, isLocked, statMois, statSomme, todayStr
 //   uid, useBrouillon, useState
@@ -996,6 +996,8 @@ function AgriModule({ suppliers, agri, setAgri, entries, setEntries, accounts, s
     if (!verifDate(fd.date, "enregistrer cette dépense")) return;
     const def = AG_DEPENSES.find((x) => x[0] === fd.kind) || AG_DEPENSES[0];
     const sansEcr = !def[2];
+    const compte = sansEcr ? "" : compteNature(def[2]);
+    if (!sansEcr && !compte) { showToast(MSG_NATURE_SANS_COMPTE); return; }
     const mode = sansEcr ? "salaires" : fd.mode;
     const [ck, cid] = String(fd.cible || "").split(":");
     if (sansEcr && !fd.cible) { showToast("La main-d'œuvre salariée s'impute à une campagne ou à une bande : choisissez laquelle."); return; }
@@ -1004,7 +1006,7 @@ function AgriModule({ suppliers, agri, setAgri, entries, setEntries, accounts, s
     const cpt = compteMode(mode);
     const label = fd.label.trim() || def[1];
     let e = null;
-    if (!sansEcr) { agAjouterComptes(accounts, setAccounts, [def[2], cpt]); e = ecrire(fd.date, "Ferme — " + label, [{ account: def[2], debit: amount, credit: 0 }, { account: cpt, debit: 0, credit: amount }], "ferme"); }
+    if (!sansEcr) { agAjouterComptes(accounts, setAccounts, [compte, cpt]); e = ecrire(fd.date, "Ferme — " + label, [{ account: compte, debit: amount, credit: 0 }, { account: cpt, debit: 0, credit: amount }], "ferme"); }
     ajouter({ type: "dep", id: agId(), date: fd.date, kind: fd.kind, label, supplier: fd.supplier.trim(), amount, mode, entryId: e ? e.id : "", campId: ck === "camp" ? cid : "", bandeId: ck === "bande" ? cid : "", status: "valide", settlements: [], by: currentUserEmail || "" });
     setFd({ ...fd, label: "", amount: "", cible: "" });
     showToast("Dépense enregistrée : " + fmt(amount) + "."); logAudit("Agriculture et élevage", "Dépense de la ferme", label + " — " + fmt(amount));
@@ -1106,8 +1108,9 @@ function AgriModule({ suppliers, agri, setAgri, entries, setEntries, accounts, s
   const payerAchatAnimaux = ({ bandeId, animalId, amount, pay, supplier, date, label }) => {
     const def = AG_DEPENSES.find((x) => x[0] === "animaux");
     const cpt = compteMode(pay);
-    agAjouterComptes(accounts, setAccounts, [def[2], cpt]);
-    const e = ecrire(date, "Ferme — " + label, [{ account: def[2], debit: amount, credit: 0 }, { account: cpt, debit: 0, credit: amount }], bandeId || "ferme");
+    const compte = compteNature(def[2]);
+    agAjouterComptes(accounts, setAccounts, [compte, cpt]);
+    const e = ecrire(date, "Ferme — " + label, [{ account: compte, debit: amount, credit: 0 }, { account: cpt, debit: 0, credit: amount }], bandeId || "ferme");
     const id = agId();
     ajouter({ type: "dep", id, date, kind: "animaux", label, supplier: String(supplier || "").trim(), amount, mode: pay, entryId: e.id, bandeId: bandeId || "", animalId: animalId || "", status: "valide", settlements: [], by: currentUserEmail || "" });
     return id;
@@ -1256,6 +1259,7 @@ function AgriModule({ suppliers, agri, setAgri, entries, setEntries, accounts, s
     const buy = fba.mode === "lot" && fba.buy !== "" ? agR2(fba.buy) : 0;
     if (buy < 0) { showToast("Le prix d'achat ne peut pas être négatif."); return; }
     if (buy > 0 && fba.pay === "apayer" && !fba.supplier.trim()) { showToast("Pour un achat à payer plus tard, indiquez le fournisseur."); return; }
+    if (buy > 0 && !compteNature("6022")) { showToast(MSG_NATURE_SANS_COMPTE); return; }
     const id = agId(), number = numero("EL", bandes, fba.start);
     ajouter({ type: "bande", id, number, name, species: fba.species, mode: fba.mode, start: fba.start, count0: c0, productId: fba.productId, status: "encours", by: currentUserEmail || "" });
     if (buy > 0) payerAchatAnimaux({ bandeId: id, amount: buy, pay: fba.pay, supplier: fba.supplier, date: fba.start, label: "Achat d'animaux — " + name });
@@ -1271,6 +1275,7 @@ function AgriModule({ suppliers, agri, setAgri, entries, setEntries, accounts, s
     if (MOUV_BAISSE.includes(fmo.kind) && qty > effectif(b) + 0.0005) { showToast("Impossible : il ne reste que " + effectif(b) + " animal(aux) dans cette bande."); return; }
     const amount = fmo.kind === "achat" && fmo.amount !== "" ? agR2(fmo.amount) : 0;
     if (amount > 0 && fmo.pay === "apayer" && !fmo.supplier.trim()) { showToast("Pour un achat à payer plus tard, indiquez le fournisseur."); return; }
+    if (amount > 0 && !compteNature("6022")) { showToast(MSG_NATURE_SANS_COMPTE); return; }
     const depId = amount > 0 ? payerAchatAnimaux({ bandeId: b.id, amount, pay: fmo.pay, supplier: fmo.supplier, date: fmo.date, label: "Achat d'animaux — " + b.name }) : "";
     ajouter({ type: "mouv", id: agId(), bandeId: b.id, date: fmo.date, kind: fmo.kind, qty, note: fmo.note.trim(), depId, status: "valide", by: currentUserEmail || "" });
     setFmo({ ...fmo, qty: "", note: "", amount: "" }); showToast((AG_MOUV.find((m) => m[0] === fmo.kind) || [0, "Mouvement"])[1] + " : " + qty + " — effectif " + agQ(effectif(b) + (MOUV_BAISSE.includes(fmo.kind) ? -qty : qty)) + "."); logAudit("Agriculture et élevage", "Mouvement d'effectif", b.number + " — " + fmo.kind + " " + qty);
@@ -1295,6 +1300,7 @@ function AgriModule({ suppliers, agri, setAgri, entries, setEntries, accounts, s
     if (price < 0) { showToast("Le prix d'achat ne peut pas être négatif."); return; }
     if (price > 0 && fan.pay === "apayer" && !fan.supplier.trim()) { showToast("Pour un achat à payer plus tard, indiquez le fournisseur."); return; }
     if (price > 0 && !verifDate(fan.date, "enregistrer cet achat")) return;
+    if (price > 0 && !compteNature("6022")) { showToast(MSG_NATURE_SANS_COMPTE); return; }
     const id = agId();
     ajouter({ type: "animal", id, bandeId: b.id, tag, sex: fan.sex, birth: fan.birth, origin: fan.origin, status: "present", by: currentUserEmail || "" });
     if (price > 0) payerAchatAnimaux({ bandeId: b.id, animalId: id, amount: price, pay: fan.pay, supplier: fan.supplier, date: fan.date, label: "Achat d'animal — " + tag });

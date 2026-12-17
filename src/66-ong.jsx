@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Ong
-// @depends CURRENCIES, CURRENT_CURRENCY, EC_CSS, StatsBloc, cpLoadChunk, ecBorder, ecBtn, ecBtnGold, ecDateFr, ecInput
+// @depends compteNature, MSG_NATURE_SANS_COMPTE, CURRENCIES, CURRENT_CURRENCY, EC_CSS, StatsBloc, cpLoadChunk, ecBorder, ecBtn, ecBtnGold, ecDateFr, ecInput
 //   ecPastille, ecTelecharger, isFutureDate, isLocked, statMois, statSomme, todayStr, uid
 //   useBrouillon, useState
 //   compteOperation
@@ -528,9 +528,11 @@ function OngModule({ suppliers, ong, setOng, entries, setEntries, accounts, setA
     const rec = OG_RECETTES.find((r) => r[0] === kindCourant);
     const [dtype, did] = String(fdo.donor || "").split(":");
     const cpt = compteMode(fdo.mode === "banque" ? "banque" : "caisse");
-    ogAjouterComptes(accounts, setAccounts, [cpt, rec[2]]);
+    const produit = compteNature(rec[2]);
+    if (!produit) { showToast(MSG_NATURE_SANS_COMPTE); return; }
+    ogAjouterComptes(accounts, setAccounts, [cpt, produit]);
     const id = ogId(), number = numero("RC", lignesAJour("don"), fdo.date);
-    const e = ecrire(fdo.date, rec[1] + " — " + (dtype === "m" ? nomMembre(did) : dtype === "c" ? nomContact(did) : (fdo.donorName.trim() || "donateur anonyme")) + " (reçu " + number + ")", [{ account: cpt, debit: amount, credit: 0 }, { account: rec[2], debit: 0, credit: amount }], id);
+    const e = ecrire(fdo.date, rec[1] + " — " + (dtype === "m" ? nomMembre(did) : dtype === "c" ? nomContact(did) : (fdo.donorName.trim() || "donateur anonyme")) + " (reçu " + number + ")", [{ account: cpt, debit: amount, credit: 0 }, { account: produit, debit: 0, credit: amount }], id);
     ajouter({ type: "don", id, number, date: fdo.date, kind: kindCourant, donorId: dtype === "c" ? did : "", memberId: dtype === "m" ? did : "", donorName: dtype ? "" : fdo.donorName.trim(), fondId: fdo.fondId, amount, mode: fdo.mode === "banque" ? "banque" : "caisse", label: fdo.label.trim(), entryId: e.id, status: "valide", by: currentUserEmail || "" });
     setFdo({ ...fdo, donor: "", donorName: "", amount: "", label: "" });
     showToast("Reçu " + number + " : " + ogM(amount) + "."); logAudit("ONG et associations", rec[1], number + " — " + ogM(amount));
@@ -595,6 +597,8 @@ function OngModule({ suppliers, ong, setOng, entries, setEntries, accounts, setA
     if (!(amount > 0)) { showToast("Indiquez le montant (en gourdes)."); return; }
     const def = OG_DEPENSES.find((x) => x[0] === fd.kind) || OG_DEPENSES[0];
     const sansEcr = !def[2];
+    const compte = sansEcr ? "" : compteNature(def[2]);
+    if (!sansEcr && !compte) { showToast(MSG_NATURE_SANS_COMPTE); return; }
     if (!sansEcr && fd.mode === "apayer" && !fd.supplier.trim()) { showToast("Pour une dépense à payer plus tard, indiquez le fournisseur."); return; }
     if (!verifDate(fd.date, "enregistrer cette dépense")) return;
     const fond = fonds.find((f) => f.id === fd.fondId);
@@ -612,7 +616,7 @@ function OngModule({ suppliers, ong, setOng, entries, setEntries, accounts, setA
     const label = fd.label.trim() || def[1];
     const id = ogId();
     let e = null;
-    if (!sansEcr) { ogAjouterComptes(accounts, setAccounts, [def[2], cpt]); e = ecrire(fd.date, "ONG — " + label + (fond ? " (" + fond.name + ")" : ""), [{ account: def[2], debit: amount, credit: 0 }, { account: cpt, debit: 0, credit: amount }], id); }
+    if (!sansEcr) { ogAjouterComptes(accounts, setAccounts, [compte, cpt]); e = ecrire(fd.date, "ONG — " + label + (fond ? " (" + fond.name + ")" : ""), [{ account: compte, debit: amount, credit: 0 }, { account: cpt, debit: 0, credit: amount }], id); }
     ajouter({ type: "dep", id, date: fd.date, kind: fd.kind, label, supplier: fd.supplier.trim(), amount, mode, entryId: e ? e.id : "", fondId: fd.fondId, depassement, status: "valide", settlements: [], by: currentUserEmail || "" });
     setFd({ ...fd, label: "", amount: "", supplier: "" }); setAlerteDep(null); setMotifDep({ motif: "", txt: "" });
     showToast("Dépense enregistrée : " + ogM(amount) + "." + (depassement ? " Dépassement justifié et tracé." : "")); logAudit("ONG et associations", depassement ? "Dépense avec dépassement" : "Dépense", label + " — " + ogM(amount) + (depassement ? " — " + (OG_MOTIFS.find((m) => m[0] === depassement.motif) || [0, ""])[1] : ""));

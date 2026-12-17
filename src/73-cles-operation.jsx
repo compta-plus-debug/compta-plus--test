@@ -3,6 +3,7 @@
 // @depends planComptableCourant, PLAN_COMPTABLE_PCN
 // @exports CLES_OPERATION, compteOperation, cleDuCompteActuel, typeDuCompte, estCompteTresorerie, estCompteClient
 //   estCompteCharge, estCompteProduit, estCompteVente
+//   compteNature, MSG_NATURE_SANS_COMPTE, codeAffiche, soldeStock
 
 // Table des clés logiques : chaque opération de l'application est désignée par une clé ; le compte réel
 // dépend du plan de l'entreprise (actuel ou PCN). Source des codes actuels : codes utilisés dans src/.
@@ -208,6 +209,31 @@ const estCompteProduit = (code) => {
   if (t) return t === "Produit";
   return String(code || "").startsWith("7");
 };
+// Nature d'un module sectoriel, désignée par son code du plan actuel. Plan actuel : le code tel quel.
+// PCN : seulement une correspondance « exact » de la table ; sinon null (la saisie doit être refusée).
+// 622 est exclu : la table le rattache aux honoraires, pas aux locations de matériel (à valider).
+const NATURES_PCN_A_VALIDER = ["622"];
+const compteNature = (code) => {
+  const c = String(code || "");
+  if (planComptableCourant() === "actuel") return c || null;
+  if (NATURES_PCN_A_VALIDER.includes(c)) return null;
+  const lignes = CLES_OPERATION.filter((l) => l.actuel === c && !l.legacy);
+  if (!lignes.length) return PLAN_COMPTABLE_PCN.some((x) => x.code === c && x.postable && x.type === "Produit") ? c : null;
+  const ligne = lignes.find((l) => l.statut === "exact");
+  return ligne ? compteOperation(ligne.cle) : null;
+};
+const MSG_NATURE_SANS_COMPTE = "Cette nature n'a pas encore de compte validé au plan comptable PCN : rien n'a été enregistré.";
+// Code à AFFICHER dans un libellé, à partir du code du plan actuel. Ne sert jamais à écrire.
+const codeAffiche = (code) => {
+  if (planComptableCourant() === "actuel") return code;
+  const ligne = CLES_OPERATION.find((l) => l.actuel === String(code) && !l.legacy);
+  const cible = ligne && ligne.pcn;
+  if (!cible) return "sans compte PCN";
+  const codes = typeof cible === "object" ? [...new Set(Object.values(cible))] : [cible];
+  return codes.length > 4 ? `${codes[0]} à ${codes[codes.length - 1]}` : codes.join("/");
+};
+// Solde comptable du stock de marchandises : 370 au plan actuel ; 201 et 202 au PCN.
+const soldeStock = (soldes) => (planComptableCourant() === "actuel" ? ["370"] : ["201", "202"]).reduce((s, c) => s + (soldes[c] || 0), 0);
 // Ventes (chiffre d'affaires) : 70x au plan actuel ; au PCN, 60x (ventes de marchandises) et 61x
 // (production vendue et prestations). Au PCN, 70x désigne des achats : ne jamais le compter en vente.
 const estCompteVente = (code) => {

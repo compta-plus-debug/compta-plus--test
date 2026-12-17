@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Ecoles
-// @depends EC_CSS, EC_TRANCHES, EcolesRapports, EcolesRelances, EcolesRemises, StatsBloc, _membership
+// @depends codeAffiche, compteNature, EC_CSS, EC_TRANCHES, EcolesRapports, EcolesRelances, EcolesRemises, StatsBloc, _membership
 //   cleTaxeCollectee, compteOperation
 //   ecAppliquerRemisesAuxNouvelles, ecBorder, ecBtn, ecBtnGold, ecDateFr, ecInput, ecJoursEntre
 //   ecPastille, fmt, isFutureDate, isLocked, roleLabel, statMois, statSomme, supabase, todayStr
@@ -62,7 +62,7 @@ function ecChargesPourEleve(fee, student, opts) {
     out.push({
       type: "charge", id: student.id + ":" + fee.id + (o.idTag ? ":" + o.idTag : "") + ":" + (i + 1), studentId: student.id, familyId: student.familyId, yearId: fee.yearId, feeId: fee.id,
       label: (n > 1 ? fee.label + " " + (i + 1) + "/" + n : fee.label) + (o.labelExtra ? " — " + o.labelExtra : "") + (fee.semesterLabel ? " — " + fee.semesterLabel : ""), amount, dueDate: n > 1 ? ecAddMonths(fee.firstDue, i) : fee.firstDue,
-      account: fee.account || compteOperation("scolarite"), tcaRate: Number(fee.tcaRate) || 0, recognized: false, advance: 0, paid: 0, status: "ok",
+      account: compteNature(fee.account) || compteOperation("scolarite"), tcaRate: Number(fee.tcaRate) || 0, recognized: false, advance: 0, paid: 0, status: "ok",
     });
   }
   return out;
@@ -250,7 +250,7 @@ function EcolesModule({ ecole: ecoleTout, setEcole: setEcoleBrut, entries, setEn
             <div key={t} className="ec-kpi"><div className="text-xs" style={{ color: "#8A8370" }}>{l}</div><div className="display text-lg tabular" data-testid={t} style={{ color: "#152238" }}>{v}</div></div>
           ))}
         </div>
-        <div className="text-xs mb-5" style={{ color: "#7A7460" }}>Avances reçues sur des échéances à venir (compte 487) : <span className="tabular" data-testid="ecole-kpi-avances">{fmt(avances)}</span> · Échéances échues à constater en comptabilité : <span data-testid="ecole-kpi-aconstater">{aConstater.length}</span></div>
+        <div className="text-xs mb-5" style={{ color: "#7A7460" }}>Avances reçues sur des échéances à venir (compte {codeAffiche("487")}) : <span className="tabular" data-testid="ecole-kpi-avances">{fmt(avances)}</span> · Échéances échues à constater en comptabilité : <span data-testid="ecole-kpi-aconstater">{aConstater.length}</span></div>
         <div className="grid md:grid-cols-2 gap-4 mb-4">
           <div><div className="display text-base mb-2" style={{ color: "#152238" }}>Échéances des 30 prochains jours</div>
             {aVenir.length === 0 ? <div className="text-sm" style={{ color: "#8A8370" }}>Aucune échéance à venir dans les 30 jours.</div> : (

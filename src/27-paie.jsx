@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Paie
-// @depends AssistedPrincipleReminder, FISCAL_RULES_VALIDATED, Pencil, PendingRecommendationsBanner
+// @depends codeAffiche, AssistedPrincipleReminder, FISCAL_RULES_VALIDATED, Pencil, PendingRecommendationsBanner
 //   RecordedStamp, RotateCcw, _membership, detectAmountAnomaly, downloadTablePDF, fmt
 //   isFutureDate, isLocked, rangModule, todayStr, uid, useAssistedAnomalyGate, useBackNav
 //   useEffect, useState, compteOperation
@@ -106,7 +106,7 @@ function PayrollRatesPanel({ settings, setSettings, role, showToast, logAudit })
           <div className="sm:col-span-2"><button onClick={add} className="px-4 py-2 rounded text-sm text-white" style={{ background: "#152238" }} data-testid="payroll-rate-add">Ajouter la cotisation</button></div>
         </div>
       )}
-      <p className="text-xs mt-4" style={{ color: "#8A8370" }}>Les retenues salariales vont au compte 431 (à payer) ; la part patronale est inscrite en charge sociale (645) avec le même compte 431. Le montant est calculé sur le total brut de chaque bulletin, et reste modifiable à la main bulletin par bulletin.</p>
+      <p className="text-xs mt-4" style={{ color: "#8A8370" }}>Les retenues salariales vont au compte {codeAffiche("431")} (à payer) ; la part patronale est inscrite en charge sociale ({codeAffiche("645")}) avec le même compte {codeAffiche("431")}. Le montant est calculé sur le total brut de chaque bulletin, et reste modifiable à la main bulletin par bulletin.</p>
     </div>
   );
 }
@@ -672,7 +672,7 @@ function PayrollModule({ accounts, setAccounts, entries, setEntries, employees, 
             </div>
           </div>
           <PendingRecommendationsBanner recommendations={pendingRecommendations} module="salaires" onDismiss={resolvePendingRecommendation} />
-          <AssistedPrincipleReminder planTier={planTier} text="Une avance sur salaire est une créance envers l'employé (compte 425), pas une charge de salaire — elle sera déduite de son prochain bulletin de paie." />
+          <AssistedPrincipleReminder planTier={planTier} text={`Une avance sur salaire est une créance envers l'employé (compte ${codeAffiche("425")}), pas une charge de salaire — elle sera déduite de son prochain bulletin de paie.`} />
           <button onClick={giveAdvance} disabled={hasPendingRH} className="px-4 py-2 rounded text-sm text-white mb-6" style={{ background: "#152238", opacity: hasPendingRH ? 0.5 : 1 }}>+ Enregistrer l'avance</button>
 
           <div className="flex flex-wrap items-end gap-3 mb-4">

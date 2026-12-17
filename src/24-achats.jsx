@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Achats
-// @depends AssistedPrincipleReminder, CheckCircle2, ChequeDialog, History, Pencil
+// @depends codeAffiche, AssistedPrincipleReminder, CheckCircle2, ChequeDialog, History, Pencil
 //   cleTaxeDeductible, compteOperation, confirmerSortieSoldeNegatif
 //   PendingRecommendationsBanner, Plus, RecordedStamp, RotateCcw, TAX_SYSTEMS, Trash2, X
 //   _membership, cleanSuggestionLabel, detectAmountAnomaly, detectDuplicateAnomaly
@@ -552,7 +552,7 @@ function AchatModule({ cheques, setCheques, accounts, entries, setEntries, suppl
         <div className="text-xs uppercase tracking-widest" style={{ color: "#C9A24B" }}>Module {rangModule("achat")}</div>
         <div className="display text-3xl" style={{ color: "#152238" }}>Achat et fournisseurs</div>
         <p className="text-sm mt-1" style={{ color: "#7A7460" }}>
-          Chaque achat génère automatiquement son écriture comptable (compte de charge ↔ 401/512/530).
+          Chaque achat génère automatiquement son écriture comptable (compte de charge ↔ {codeAffiche("401")}/{codeAffiche("512")}/{codeAffiche("530")}).
         </p>
       </header>
 
@@ -765,7 +765,7 @@ function AchatModule({ cheques, setCheques, accounts, entries, setEntries, suppl
             </select>
           </div>
           <PendingRecommendationsBanner recommendations={pendingRecommendations} module="achat" onDismiss={resolvePendingRecommendation} />
-          <AssistedPrincipleReminder planTier={planTier} text="Un achat à crédit augmente vos dettes fournisseurs (401), pas votre trésorerie — l'argent ne sort qu'au moment du règlement réel." />
+          <AssistedPrincipleReminder planTier={planTier} text={`Un achat à crédit augmente vos dettes fournisseurs (${codeAffiche("401")}), pas votre trésorerie — l'argent ne sort qu'au moment du règlement réel.`} />
           <button onClick={addPurchase} disabled={hasPendingAchat} className="flex items-center gap-2 px-4 py-2 rounded text-sm text-white mb-2" style={{ background: "#152238", opacity: hasPendingAchat ? 0.5 : 1 }}>
             {editingPurchaseId ? <CheckCircle2 size={14} /> : <Plus size={14} />}
             {editingPurchaseId ? "Enregistrer les modifications" : "Enregistrer l'achat"}

@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Compta revision et cloture
-// @depends EC_BALANCE_COLS, EC_JOURNAL_COLS, EC_PLAN_COLS, EC_TARGETS, FileDown, MENTION_EXPERT
+// @depends codeAffiche, EC_BALANCE_COLS, EC_JOURNAL_COLS, EC_PLAN_COLS, EC_TARGETS, FileDown, MENTION_EXPERT
 //   _membership, applyLettrage, bankRecoCompute, bkBuildFile, ecBalanceRows, ecChecks, ecCsv
 //   ecDownloadCsv, ecFmt, ecJournalRows, ecPlanRows, ecSortEntries, fmt, lettrageLines
 //   lettrageSuggest, nextLetterCode, rcR2, removeLettrage, rpSave, stockReconcile, supabase
@@ -407,7 +407,7 @@ function ClotureAnnuellePanel({ accounts, entries, setEntries, settings, setSett
       if (lateEntries > 0) return [{ ok: true, level: "info", label: "Contrôle du stock non fait : des écritures sont postérieures à la date de clôture (le stock en rayon est celui d'aujourd'hui)." }];
       const rec = stockReconcile(products, accounts, entries, settings);
       if (!rec) return [];
-      return [{ ok: rec.ok, level: "warn", label: rec.ok ? "Le stock en rayon correspond au compte 370." : `Le stock en rayon (${fmt(rec.stockValue)}) ne correspond pas au compte 370 (${fmt(rec.bal370)}) : écart ${fmt(rec.gap)}. Faites un inventaire physique ou régularisez avant de clôturer.` }];
+      return [{ ok: rec.ok, level: "warn", label: rec.ok ? `Le stock en rayon correspond au compte ${codeAffiche("370")}.` : `Le stock en rayon (${fmt(rec.stockValue)}) ne correspond pas au compte ${codeAffiche("370")} (${fmt(rec.bal370)}) : écart ${fmt(rec.gap)}. Faites un inventaire physique ou régularisez avant de clôturer.` }];
     })(),
   ];
   const closingBlocked = preChecks.some((c) => !c.ok && c.level === "error");

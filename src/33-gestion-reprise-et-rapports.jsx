@@ -387,7 +387,7 @@ function BzReprise({ P }) {
                 {preview && preview.error && <div className="mt-3 text-sm p-2 rounded" style={{ background: "#FBEDE9", color: "#8A2F1F" }} data-testid="rep-error">{preview.error}</div>}
                 {preview && preview.gap !== 0 && (
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs" style={{ color: "#152238" }}>Absorber l'écart sur le compte :
-                    <select value={balanceAcc} onChange={(e) => setBalanceAcc(e.target.value)} data-testid="rep-balance-account" className="border rounded px-2 py-1 text-xs" style={{ borderColor: "#DDD6C4" }}><option value="">— aucun (bloquer) —</option><option value="110">110 — Report à nouveau</option><option value="108">108 — Report d'ouverture</option></select>
+                    <select value={balanceAcc} onChange={(e) => setBalanceAcc(e.target.value)} data-testid="rep-balance-account" className="border rounded px-2 py-1 text-xs" style={{ borderColor: "#DDD6C4" }}><option value="">— aucun (bloquer) —</option><option value={compteOperation("report_a_nouveau", preview.gap > 0 ? "crediteur" : "debiteur")}>{compteOperation("report_a_nouveau", preview.gap > 0 ? "crediteur" : "debiteur")} — Report à nouveau</option><option value="108">108 — Report d'ouverture</option></select>
                   </div>
                 )}
               </>

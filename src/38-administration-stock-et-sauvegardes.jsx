@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Administration stock et sauvegardes
-// @depends APP_VERSION, RotateCcw, computeBalances, fmt, isFutureDate, isLocked, todayStr, uid, useEffect
+// @depends codeAffiche, soldeStock, APP_VERSION, RotateCcw, computeBalances, fmt, isFutureDate, isLocked, todayStr, uid, useEffect
 //   PCN_DISPONIBLE
 //   useState
 //   DEFAULT_ACCOUNTS, PLAN_COMPTABLE_PCN, compteOperation, setPlanComptableCourant
@@ -112,7 +112,7 @@ function StockMethodPanel({ settings, setSettings, accounts, entries, setEntries
   const round2 = (n) => Math.round(n * 100) / 100;
 
   const balances = computeBalances(accounts, entries);
-  const bal370 = round2(balances["370"] || 0);
+  const bal370 = round2(soldeStock(balances));
   const bal39 = round2(balances["39"] || 0);
   const goods = products.filter((p) => p.type === "marchandise");
   const stockOnHand = round2(goods.reduce((t, p) => t + (Number(p.stock) || 0) * (Number(p.costPrice) || 0), 0));
@@ -176,13 +176,13 @@ function StockMethodPanel({ settings, setSettings, accounts, entries, setEntries
           <div className="text-sm font-medium mb-2" style={{ color: "#152238" }}>Passage à « {label(target)} » — écriture de régularisation</div>
           <p className="text-xs mb-3" style={{ color: "#7A7460" }}>
             {target === "actif"
-              ? "Les achats passés ont déjà été comptés en charge (607). Pour que le stock en rayon apparaisse au bilan, une écriture fait entrer sa valeur dans le compte 370 en diminuant les charges. Sans elle, le stock serait négatif après les premières ventes."
-              : "Le stock inscrit au bilan (370) est passé en charge d'un seul coup, et les dépréciations existantes sont reprises. Ensuite, chaque achat sera directement une charge."}
+              ? `Les achats passés ont déjà été comptés en charge (${codeAffiche("607")}). Pour que le stock en rayon apparaisse au bilan, une écriture fait entrer sa valeur dans le compte ${codeAffiche("370")} en diminuant les charges. Sans elle, le stock serait négatif après les premières ventes.`
+              : `Le stock inscrit au bilan (${codeAffiche("370")}) est passé en charge d'un seul coup, et les dépréciations existantes sont reprises. Ensuite, chaque achat sera directement une charge.`}
             {" "}Les ventes déjà enregistrées ne sont pas recalculées. Idéalement, changez de méthode en début d'exercice.
           </p>
           <div className="grid grid-cols-2 gap-3 mb-3 text-xs">
             <div><div style={{ color: "#8A8370" }}>Valeur du stock en rayon (quantités × coût)</div><div className="tabular text-sm font-medium" style={{ color: "#152238" }}>{fmt(stockOnHand)}</div></div>
-            <div><div style={{ color: "#8A8370" }}>Solde actuel du compte 370</div><div className="tabular text-sm font-medium" style={{ color: "#152238" }}>{fmt(bal370)}</div></div>
+            <div><div style={{ color: "#8A8370" }}>Solde actuel du compte {codeAffiche("370")}</div><div className="tabular text-sm font-medium" style={{ color: "#152238" }}>{fmt(bal370)}</div></div>
           </div>
           {target === "actif" && noCost.length > 0 && (
             <div className="text-xs p-2 rounded mb-3" style={{ background: "#FBF1DC", color: "#7A5B10" }}>

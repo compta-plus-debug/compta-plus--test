@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Vente
-// @depends AssistedPrincipleReminder, BarcodeScannerModal, BluetoothIcon, BluetoothPrinterCard
+// @depends codeAffiche, AssistedPrincipleReminder, BarcodeScannerModal, BluetoothIcon, BluetoothPrinterCard
 //   cleTaxeCollectee, compteOperation
 //   CheckCircle2, ChequeDialog, Download, History, ImageIcon, Lock, MENTION_FRANCHISE_TCA, Minus
 //   OFL_EVT, OflPanel, Pencil, PendingRecommendationsBanner, Plus, Printer, ProductHistoryModal
@@ -1158,7 +1158,7 @@ function VenteModule({ clients, setClients, setCheques, accounts, entries, setEn
         <div className="text-xs uppercase tracking-widest" style={{ color: "#C9A24B" }}>Module {rangModule("vente")}</div>
         <div className="display text-3xl" style={{ color: "#152238" }}>Vente — POS et facturation</div>
         <p className="text-sm mt-1" style={{ color: "#7A7460" }}>
-          Chaque vente génère automatiquement sa facture et son écriture comptable (compte 706/707).
+          Chaque vente génère automatiquement sa facture et son écriture comptable (compte {codeAffiche("706")}/{codeAffiche("707")}).
         </p>
       </header>
 
@@ -1533,7 +1533,7 @@ function VenteModule({ clients, setClients, setCheques, accounts, entries, setEn
               </div>
             )}
             <PendingRecommendationsBanner recommendations={pendingRecommendations} module="vente" onDismiss={resolvePendingRecommendation} />
-            <AssistedPrincipleReminder planTier={planTier} text={paymentMode === "credit" ? "Une vente à crédit augmente les Comptes clients (411), pas la caisse — l'argent n'est encaissé que plus tard, au règlement." : "Une vente au comptant augmente directement la caisse ou la banque du montant encaissé, en contrepartie du chiffre d'affaires (706/707)."} />
+            <AssistedPrincipleReminder planTier={planTier} text={paymentMode === "credit" ? `Une vente à crédit augmente les Comptes clients (${codeAffiche("411")}), pas la caisse — l'argent n'est encaissé que plus tard, au règlement.` : `Une vente au comptant augmente directement la caisse ou la banque du montant encaissé, en contrepartie du chiffre d'affaires (${codeAffiche("706")}/${codeAffiche("707")}).`} />
             <button onClick={validateSale} disabled={hasPendingVente || saleBusy} data-pos="validate" className="w-full py-2 rounded text-sm text-white" style={{ background: "#152238", opacity: (hasPendingVente || saleBusy) ? 0.5 : 1 }}>
               {saleBusy ? "Enregistrement en cours…" : (editingInvoiceId ? "Enregistrer les modifications" : "Valider la vente")}
             </button>

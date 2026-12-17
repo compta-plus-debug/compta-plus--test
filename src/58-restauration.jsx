@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Restauration
-// @depends EC_CSS, Menu, Plus, StatsBloc, cpLoadChunk, ecBorder, ecBtn, ecBtnGold, ecDateFr, ecInput, ecPastille
+// @depends codeAffiche, EC_CSS, Menu, Plus, StatsBloc, cpLoadChunk, ecBorder, ecBtn, ecBtnGold, ecDateFr, ecInput, ecPastille
 //   cleTaxeCollectee
 //   ecTelecharger, isFutureDate, isLocked, statMois, statSomme, todayStr, uid, useState
 //   compteOperation
@@ -498,7 +498,7 @@ function RestoModule({ resto, setResto, entries, setEntries, accounts, setAccoun
             <label className="flex items-center gap-2 text-sm pb-2"><input type="checkbox" checked={!!reglages.tcaOn} onChange={(e) => setFr({ ...reglages, tcaOn: e.target.checked })} data-testid="resto-tca" />Ajouter la TCA ({Number(settings.taxRate) || 0} %) aux additions</label>
             <div><button onClick={saveCfg} className="px-3 py-2 rounded text-sm" style={ecBtnGold} data-testid="resto-reglages-enregistrer">Enregistrer</button></div>
           </div>
-          <div className="text-xs mt-2" style={{ color: "#7A7460" }}>Le nom, l'adresse, le logo et le NIF imprimés sur les factures viennent de Administration → Paramètres de l'entreprise. Le service et les pourboires ne sont pas un revenu du restaurant : ils sont gardés en compte 4677 puis reversés au personnel. Taux et TCA à confirmer avec votre expert-comptable.</div>
+          <div className="text-xs mt-2" style={{ color: "#7A7460" }}>Le nom, l'adresse, le logo et le NIF imprimés sur les factures viennent de Administration → Paramètres de l'entreprise. Le service et les pourboires ne sont pas un revenu du restaurant : ils sont gardés en compte {codeAffiche("4677")} puis reversés au personnel. Taux et TCA à confirmer avec votre expert-comptable.</div>
         </div>)}
       </div>
     );
@@ -701,7 +701,7 @@ function RestoModule({ resto, setResto, entries, setEntries, accounts, setAccoun
         <div className="ec-card p-4 mb-4" data-testid="resto-service-explication"><div className="display text-base mb-2" style={{ color: "#152238" }}>Comment fonctionne le partage du service</div>
           <ol className="text-sm" style={{ color: "#5B563F", paddingLeft: 18, listStyle: "decimal" }}>
             <li>À chaque addition, le <b>service</b> ({serviceRate} %) est ajouté, et le client peut laisser un <b>pourboire</b>.</li>
-            <li>Cet argent <b>appartient au personnel</b>, pas au restaurant : il est gardé à part (compte 4677) jusqu'à la répartition.</li>
+            <li>Cet argent <b>appartient au personnel</b>, pas au restaurant : il est gardé à part (compte {codeAffiche("4677")}) jusqu'à la répartition.</li>
             <li>Chaque employé a des <b>points</b> selon son poste (onglet « Personnel »). Sa part = <b>ses points ÷ total des points × l'argent à répartir</b>.</li>
             <li>Vous choisissez la <b>période</b>, vous ajustez les points des absents (0 = n'a pas travaillé), vous cliquez sur « Répartir », puis vous imprimez les <b>reçus</b>.</li>
           </ol><div className="text-xs mt-2" style={{ color: "#7A7460" }} data-testid="resto-service-exemple">{ex}</div></div>

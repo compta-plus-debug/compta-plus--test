@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Industries
-// @depends EC_CSS, Plus, StatsBloc, cpLoadChunk, ecBorder, ecBtn, ecBtnGold, ecDateFr, ecInput, ecPastille
+// @depends compteNature, MSG_NATURE_SANS_COMPTE, EC_CSS, Plus, StatsBloc, cpLoadChunk, ecBorder, ecBtn, ecBtnGold, ecDateFr, ecInput, ecPastille
 //   cleTaxeCollectee
 //   ecTelecharger, fmt, isFutureDate, isLocked, statMois, statSomme, todayStr, uid, useBrouillon
 //   useState
@@ -917,8 +917,10 @@ function IndusModule({ suppliers, indus, setIndus, entries, setEntries, accounts
     const def = IN_DEPENSES.find((x) => x[0] === fd.kind) || IN_DEPENSES[0];
     const cpt = compteMode(fd.mode);
     const label = fd.label.trim() || def[1];
-    inAjouterComptes(accounts, setAccounts, [def[2], cpt]);
-    const e = ecrire(fd.date, "Atelier — " + label, [{ account: def[2], debit: amount, credit: 0 }, { account: cpt, debit: 0, credit: amount }], "atelier");
+    const compte = compteNature(def[2]);
+    if (!compte) { showToast(MSG_NATURE_SANS_COMPTE); return; }
+    inAjouterComptes(accounts, setAccounts, [compte, cpt]);
+    const e = ecrire(fd.date, "Atelier — " + label, [{ account: compte, debit: amount, credit: 0 }, { account: cpt, debit: 0, credit: amount }], "atelier");
     ajouter({ type: "dep", id: inId(), date: fd.date, kind: fd.kind, label, supplier: fd.supplier.trim(), amount, mode: fd.mode, entryId: e.id, status: "valide", settlements: [], by: currentUserEmail || "" });
     setFd({ ...fd, label: "", amount: "" });
     showToast("Dépense enregistrée : " + fmt(amount) + "."); logAudit("Industries", "Dépense d'atelier", label + " — " + fmt(amount));

@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Compta assistant de controle
-// @depends asstHowToBlocs, stockReconcile, todayStr, uid, useState, typeDuCompte, estCompteCharge, estCompteProduit
+// @depends codeAffiche, compteOperation, estCompteClient, planComptableCourant, asstHowToBlocs, stockReconcile, todayStr, uid, useState, typeDuCompte, estCompteCharge, estCompteProduit
 // @exports AssistantPanel, asstApplyFix, asstScan
 // ═══ FIN DE L'EN-TÊTE ═══
 // === A:PURE ===
@@ -133,11 +133,13 @@ function asstScan({ entries, accounts, settings, today, hasSecurityPin, lastBack
   // Soldes de trésorerie anormaux (toutes écritures, annulations comprises)
   const bal = {};
   E.forEach((e) => (e.lines || []).forEach((l) => { bal[l.account] = (bal[l.account] || 0) + Number(l.debit || 0) - Number(l.credit || 0); }));
-  [["530", "La caisse (530) est négative", "high"], ["571", "La caisse (571) est négative", "high"], ["512", "La banque (512) est créditrice (découvert)", "medium"]].forEach(([code, title, sev]) => {
+  [[compteOperation("caisse"), `La caisse (${codeAffiche("530")}) est négative`, "high"], ...(planComptableCourant() === "actuel" ? [["571", "La caisse (571) est négative", "high"]] : []), [compteOperation("banque"), `La banque (${codeAffiche("512")}) est créditrice (découvert)`, "medium"]].forEach(([code, title, sev]) => {
     if ((bal[code] || 0) < -0.5) push({ key: "solde:" + code, severity: sev, category: "compta", title, detail: `Solde ${(bal[code]).toFixed(2)}. Une sortie a pu être saisie deux fois, ou un encaissement a été oublié.`, fix: null });
   });
-  if ((bal["411"] || 0) < -0.5) push({ key: "solde:411", severity: "low", category: "compta", title: "Clients (411) créditeur", detail: `Solde ${bal["411"].toFixed(2)} : un encaissement dépasse les factures, ou un acompte n'est pas lettré. Voir l'onglet Lettrage.`, fix: null });
-  if ((bal["401"] || 0) > 0.5) push({ key: "solde:401", severity: "low", category: "compta", title: "Fournisseurs (401) débiteur", detail: `Solde ${bal["401"].toFixed(2)} : un paiement dépasse les achats, ou un avoir n'est pas lettré. Voir l'onglet Lettrage.`, fix: null });
+  const soldeNature = (test) => Object.keys(bal).filter(test).reduce((s, c) => s + bal[c], 0);
+  const soldeClients = soldeNature(estCompteClient), soldeFourn = soldeNature((c) => (planComptableCourant() === "actuel" ? c === "401" : /^410[01]$/.test(c)));
+  if (soldeClients < -0.5) push({ key: "solde:411", severity: "low", category: "compta", title: `Clients (${codeAffiche("411")}) créditeur`, detail: `Solde ${soldeClients.toFixed(2)} : un encaissement dépasse les factures, ou un acompte n'est pas lettré. Voir l'onglet Lettrage.`, fix: null });
+  if (soldeFourn > 0.5) push({ key: "solde:401", severity: "low", category: "compta", title: `Fournisseurs (${codeAffiche("401")}) débiteur`, detail: `Solde ${soldeFourn.toFixed(2)} : un paiement dépasse les achats, ou un avoir n'est pas lettré. Voir l'onglet Lettrage.`, fix: null });
 
   // Données sensibles dans les libellés
   E.forEach((e) => {
@@ -165,7 +167,7 @@ function asstScan({ entries, accounts, settings, today, hasSecurityPin, lastBack
     const rec = stockReconcile(products, A, E, st);
     if (rec && !rec.ok) {
       push({ key: "stock:rapprochement", severity: "medium", category: "compta", title: "Le stock ne correspond pas à la comptabilité",
-        detail: `La valeur du stock en rayon (quantités × coût) est de ${rec.stockValue.toFixed(2)}, mais le compte 370 « Stock de marchandises » affiche ${rec.bal370.toFixed(2)} (écart ${rec.gap.toFixed(2)}). Faites un inventaire physique, ou régularisez dans Administration → Méthode de valorisation du stock.`, fix: null });
+        detail: `La valeur du stock en rayon (quantités × coût) est de ${rec.stockValue.toFixed(2)}, mais le compte ${codeAffiche("370")} « Stock de marchandises » affiche ${rec.bal370.toFixed(2)} (écart ${rec.gap.toFixed(2)}). Faites un inventaire physique, ou régularisez dans Administration → Méthode de valorisation du stock.`, fix: null });
     }
   }
   const rank = { high: 0, medium: 1, low: 2 };
@@ -234,7 +236,7 @@ function asstHowTo(f) {
     securite: code === "cloture" ? { why: "Sans date de clôture, n'importe quelle ancienne écriture peut être modifiée par erreur.", steps: ["Ouvrez Administration.", "Dans la section de clôture, choisissez la date de fin de la dernière période déjà vérifiée (par exemple la fin du dernier mois ou exercice contrôlé).", "Enregistrez : les écritures jusqu'à cette date ne seront plus modifiables."] }
       : code === "pin" ? { why: "Un code protège l'entreprise si un téléphone ou un ordinateur est partagé ou perdu.", steps: ["Ouvrez Administration → Sécurité.", "Choisissez un code PIN facile à retenir pour vous mais difficile à deviner (pas 1234).", "Enregistrez, puis testez en rouvrant l'entreprise."] }
       : { why: "Une sauvegarde récente vous permet de tout retrouver en cas de problème d'appareil ou d'erreur.", steps: ["Ouvrez Administration et cherchez la section des sauvegardes (export de vos données).", "Cliquez sur le bouton qui télécharge la sauvegarde sur votre appareil.", "Conservez le fichier à un endroit sûr (clé USB, e-mail à vous-même, Drive). Recommencez chaque mois."] },
-    stock: { why: "La valeur du stock en rayon (quantités × coût) doit être égale au compte 370 de la comptabilité.", steps: ["Ouvrez Stock → Inventaire et comparez le rapprochement affiché.", "Faites un inventaire physique : comptez les produits et corrigez les quantités qui diffèrent.", "Vérifiez que chaque achat et chaque vente de marchandise est bien passé par les modules Achats / Vente (et non saisi à la main en comptabilité).", "Si l'écart vient d'une ancienne méthode, voir Administration → Méthode de valorisation du stock, puis passez une écriture de régularisation avec votre comptable."] },
+    stock: { why: `La valeur du stock en rayon (quantités × coût) doit être égale au compte ${codeAffiche("370")} de la comptabilité.`, steps: ["Ouvrez Stock → Inventaire et comparez le rapprochement affiché.", "Faites un inventaire physique : comptez les produits et corrigez les quantités qui diffèrent.", "Vérifiez que chaque achat et chaque vente de marchandise est bien passé par les modules Achats / Vente (et non saisi à la main en comptabilité).", "Si l'écart vient d'une ancienne méthode, voir Administration → Méthode de valorisation du stock, puis passez une écriture de régularisation avec votre comptable."] },
   };
   const g = G[rule] || { why: "", steps: ["Ouvrez l'élément concerné dans Comptabilité → Journal et corrigez-le, ou cliquez sur « Ignorer » si c'est normal."] };
   return { why: g.why, steps: g.steps.filter(Boolean) };

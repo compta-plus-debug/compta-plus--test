@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Immobilier
-// @depends EC_CSS, Plus, StatsBloc, cpLoadChunk, ecBorder, ecBtn, ecBtnGold, ecDateFr, ecInput, ecPastille
+// @depends compteNature, MSG_NATURE_SANS_COMPTE, EC_CSS, Plus, StatsBloc, cpLoadChunk, ecBorder, ecBtn, ecBtnGold, ecDateFr, ecInput, ecPastille
 //   cleTaxeCollectee, compteOperation
 //   ecTelecharger, fmt, isFutureDate, isLocked, statMois, statSomme, todayStr, uid, useBrouillon
 //   useState
@@ -482,7 +482,8 @@ function ImmobilierModule({ suppliers, immo, setImmo, entries, setEntries, accou
     if (fd.mode === "apayer" && !fd.supplier.trim()) { showToast("Pour une dépense à payer plus tard, indiquez le fournisseur."); return; }
     if (!verifDate(fd.date, "enregistrer cette dépense")) return;
     const def = IM_DEPENSES.find((x) => x[0] === fd.kind) || IM_DEPENSES[0];
-    const compte = def[2], cpt = compteMode(fd.mode);
+    const compte = compteNature(def[2]), cpt = compteMode(fd.mode);
+    if (!compte) { showToast(MSG_NATURE_SANS_COMPTE); return; }
     const label = fd.label.trim() || def[1];
     imAjouterComptes(accounts, setAccounts, [compte, cpt]);
     const e = ecrire(fd.date, "Bien " + nomBien(fd.propertyId) + " — " + label, [{ account: compte, debit: amount, credit: 0 }, { account: cpt, debit: 0, credit: amount }], fd.propertyId);

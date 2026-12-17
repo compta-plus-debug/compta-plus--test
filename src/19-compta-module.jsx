@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Compta module
-// @depends AccrualsPanel, AffectationResultatPanel, AssistantPanel, AssistedPrincipleReminder
+// @depends codeAffiche, AccrualsPanel, AffectationResultatPanel, AssistantPanel, AssistedPrincipleReminder
 //   cleTaxeCollectee
 //   BankReconciliationPanel, CheckCircle2, Circle, ClotureAnnuellePanel, DeferralsPanel
 //   DevisesPanel, ExercicesPanel, GENESIS_HASH, GroupedTabNav, ImmobilisationsPanel, LettragePanel
@@ -978,7 +978,7 @@ function ComptaModule({ accounts, setAccounts, entries, setEntries: setEntriesPr
               </select>
             </div>
           </div>
-          <AssistedPrincipleReminder planTier={planTier} text="Un apport de capital augmente le compte de l'associé (101.N) et la trésorerie (caisse ou banque) du même montant — c'est un apport, pas une vente ni une charge." />
+          <AssistedPrincipleReminder planTier={planTier} text={`Un apport de capital augmente le compte de l'associé (${codeAffiche("101")}.N) et la trésorerie (caisse ou banque) du même montant — c'est un apport, pas une vente ni une charge.`} />
           <button onClick={recordCapitalContribution} className="px-4 py-2 rounded text-sm text-white mb-6" style={{ background: "#152238" }}>
             + Enregistrer l'apport
           </button>

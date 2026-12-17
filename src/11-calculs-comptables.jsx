@@ -1,6 +1,6 @@
 // ═══ MODULE ═══
 // @module Calculs comptables
-// @depends uid, fmt
+// @depends soldeStock, uid, fmt
 // @exports balanceDue, computeBalances, computeKpis, confirmerSortieSoldeNegatif, monthLabel, periodLabel, resizeImage, simpleEntry
 //   stockReconcile, unwrapVersioned
 // ═══ FIN DE L'EN-TÊTE ═══
@@ -78,7 +78,7 @@ const simpleEntry = (date, label, debitAccount, creditAccount, amount) => ({
 function stockReconcile(products, accounts, entries, settings) {
   if (!settings || settings.stockValuationMethod !== "actif") return null;
   const r2 = (n) => Math.round(n * 100) / 100;
-  const bal370 = r2(computeBalances(accounts || [], entries || [])["370"] || 0);
+  const bal370 = r2(soldeStock(computeBalances(accounts || [], entries || [])));
   const stockValue = r2((products || []).filter((p) => p.type === "marchandise").reduce((t, p) => t + (Number(p.stock) || 0) * (Number(p.costPrice) || 0), 0));
   const gap = r2(stockValue - bal370);
   const tol = Math.max(1, Math.abs(bal370) * 0.002);
