@@ -67,4 +67,17 @@ console.log(fails === 0 ? "fails=0 TOUT PASSE" : `fails=${fails}`);
   console.log(f3 === 0 ? "fails(v417)=0 TOUT PASSE" : `fails(v417)=${f3}`);
   if (f3) process.exitCode = 1;
 }
+// v418 — compte de charge non hérité d'un achat de marchandise ; ventes selon le plan en vigueur.
+{
+  const rd = (f) => fs.readFileSync(path.join(__dirname, "..", "src", f), "utf8");
+  const a = rd("24-achats.jsx"), k = rd("73-cles-operation.jsx"), r = rd("33-gestion-reprise-et-rapports.jsx");
+  let f4 = 0;
+  const ok4 = (cond, msg) => { if (!cond) { f4++; console.log("ECHEC — " + msg); } else console.log("OK — " + msg); };
+  ok4(!/amount: purchaseGrandTotal[^\n]*, account \}\)\)/.test(a), "achats : le compte marchandises n'est plus écrit dans le formulaire");
+  ok4((a.match(/amount: "", account: "" \}\)/g) || []).length === 2, "achats : compte vidé après enregistrement ou abandon");
+  ok4(/const estCompteVente = /.test(k) && /\/\^6\[01\]\//.test(k), "clés : ventes 70x (actuel) ou 60x/61x (PCN)");
+  ok4(/estCompteVente\(l\.account\)/.test(r) && !/\/\^70\//.test(r), "rapport ventes-banque : plus de préfixe 70 figé");
+  console.log(f4 === 0 ? "fails(v418)=0 TOUT PASSE" : `fails(v418)=${f4}`);
+  if (f4) process.exitCode = 1;
+}
 process.exit(process.exitCode || (fails ? 1 : 0));
