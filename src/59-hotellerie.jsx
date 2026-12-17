@@ -12,7 +12,7 @@
 //
 // Comptabilité :
 //  • acompte reçu (à la réservation ou pendant le séjour) : Débit caisse ou banque / Crédit 4191 « acomptes reçus des clients » ;
-//  • départ (facturation du séjour) : Débit caisse ou banque (solde) et 4191 (acomptes déduits) / Crédit 7076 hébergement, 7077 services annexes,
+//  • départ (facturation du séjour) : Débit caisse ou banque (solde) et 4191 (acomptes déduits) / Crédit 7063 hébergement, 7064 services annexes,
 //    4476 taxe de séjour à reverser (si activée), 445 TCA (si activée) ; une chambre n'est donc un revenu qu'au départ du client ;
 //  • annulation ou absence avec acompte : soit remboursement (Débit 4191 / Crédit caisse ou banque), soit acompte conservé
 //    (Débit 4191 / Crédit 7078 indemnités d'annulation conservées). Comptes et traitement fiscal à confirmer avec l'expert-comptable.
@@ -22,8 +22,8 @@ const HO_COMPTES = {
   "530": { name: "Caisse", type: "Actif" },
   "512": { name: "Banque", type: "Actif" },
   "4191": { name: "Clients — acomptes reçus", type: "Passif" },
-  "7076": { name: "Ventes d'hébergement", type: "Produit" },
-  "7077": { name: "Services annexes de l'hôtel", type: "Produit" },
+  "7063": { name: "Ventes d'hébergement", type: "Produit" },
+  "7064": { name: "Services annexes de l'hôtel", type: "Produit" },
   "7078": { name: "Indemnités d'annulation conservées", type: "Produit" },
   "4476": { name: "Taxe de séjour à reverser", type: "Passif" },
   "405": { name: "T.C.A. à payer", type: "Passif" },
@@ -337,7 +337,7 @@ function HotelModule({ hotel, setHotel, entries, setEntries, accounts, setAccoun
     if (t.tca > 0) credits.push({ account: cleTaxeCollectee(), debit: 0, credit: t.tca });
     const debits = {};
     pays.forEach((p) => { const c = compteMode(p.mode); debits[c] = hoR2((debits[c] || 0) + p.amount); });
-    if (ac > 0) debits["4191"] = ac;
+    if (ac > 0) debits[compteOperation("clients_acomptes")] = ac;
     hoAjouterComptes(accounts, setAccounts, [...Object.keys(debits), ...credits.map((c) => c.account)]);
     const number = numero("FH", factures.map((x) => ({ n: x.invoice.number })), "n", depart);
     const e = ecrire(depart, "Séjour " + b.number + " — " + guestDe(b.guestId).name + " — " + nomChambre(b.roomId), [...Object.keys(debits).map((c) => ({ account: c, debit: debits[c], credit: 0 })), ...credits], b.id);

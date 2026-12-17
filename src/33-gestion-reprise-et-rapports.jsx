@@ -1,6 +1,7 @@
 // ═══ MODULE ═══
 // @module Gestion reprise et rapports
 // @depends BZ_ATT_MAX_COUNT, BzAttLink, BzCard, BzEmpty, asstApplyFix, bzDiffDays, bzExcelRead, bzFixDate
+//   planComptableCourant, typeParClasse
 //   bzNoAccent, bzNum, bzParseCSV, bzR, bzReadText, bzStoreAttachment, fmt, pjPickMark, todayStr, compteOperation
 //   uid, useMemo, useState, estCompteClient, estCompteVente
 // @exports BzJustificatifs, BzRapportBanque, BzReprise
@@ -10,6 +11,7 @@
 // Fonctions pures (testées hors navigateur). Dépendent de bzNum, bzFixDate, bzNoAccent, bzR, bzDiffDays.
 function repAccountType(code) {
   const c = String(code || "").replace(/\D/g, "");
+  if (typeof planComptableCourant === "function" && planComptableCourant() === "pcn") return typeParClasse(c);
   const two = c.slice(0, 2);
   if (c[0] === "1") return Number(two) >= 16 ? "Passif" : "Capitaux propres";
   if (c[0] === "2" || c[0] === "3") return "Actif";

@@ -5,6 +5,7 @@
 //   resolveMembership, stockReconcile, supabase, todayStr, uid, useAssistedAnomalyGate, useBackNav
 //   useBrouillon, useEffect, useMemo, useState
 //   compteOperation
+//   planComptableCourant
 // @exports StockModule
 // ═══ FIN DE L'EN-TÊTE ═══
 // Dépréciation de stock — dévalue un produit sans en retirer la quantité physique
@@ -158,6 +159,7 @@ function StockModule({ products, setProducts, movements, setMovements, accounts,
   // comptes déjà là — ajout silencieux au premier accès au module, y compris pour
   // une entreprise créée avant l'existence de cette fonctionnalité.
   useEffect(() => {
+    if (planComptableCourant() !== "actuel") return; // PCN : la nomenclature complète est déjà chargée
     const missing = [
       !accounts.some((a) => a.code === "658") && { code: "658", name: "Pertes sur stocks (péremption, casse)", type: "Charge" },
       !accounts.some((a) => a.code === "39") && { code: "39", name: "Dépréciation des stocks", type: "Actif" },

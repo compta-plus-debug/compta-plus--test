@@ -111,7 +111,11 @@ function computeKpis(accounts, balances) {
       .reduce((s, a) => s + sign * (balances[a.code] || 0), 0);
   const produits = sumType("Produit", -1);
   const charges = sumType("Charge", 1);
-  const tresorerie = (balances["512"] || 0) + (balances["530"] || 0);
+  // Le plan est reconnu sur les comptes de l'entreprise (la vue Groupe en calcule plusieurs).
+  const pcn = accounts.some((a) => a.code === "1111");
+  const tresorerie = pcn
+    ? accounts.filter((a) => a.type === "Actif" && (/^1[01]\d/.test(a.code) || a.code === "132")).reduce((s, a) => s + (balances[a.code] || 0), 0)
+    : (balances["512"] || 0) + (balances["530"] || 0);
   return {
     produits,
     charges,

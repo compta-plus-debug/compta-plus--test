@@ -16,14 +16,14 @@
 //  • achat d'intrants : Débit 6021 / Crédit caisse, banque ou 401 (à payer) ; règlement d'une dette : Débit 401 / Crédit caisse ou banque ;
 //  • facture de vente (produits, animaux vivants, services) : Débit 411 (net), 4191 (acompte imputé) / Crédit 7012 et 445 (taxe, seulement si activée) ;
 //  • acompte de commande : Débit caisse ou banque / Crédit 4191 ; encaissement : Débit caisse ou banque / Crédit 411 ;
-//  • dépense de la ferme : Débit 6022 achat d'animaux, 6132 location de terre, 6055 eau, irrigation et carburant, 6155 entretien, 6182 transport, 632 honoraires,
-//    6612 main-d'œuvre journalière, 6282 autres / Crédit caisse, banque ou 401 ;
+//  • dépense de la ferme : Débit 6022 achat d'animaux, 6132 location de terre, 60613 eau, irrigation et carburant, 6155 entretien, 62481 transport, 62261 honoraires,
+//    6212 main-d'œuvre journalière, 6282 autres / Crédit caisse, banque ou 401 ;
 //  • toute annulation passe une écriture inverse.
 // Le stock, les campagnes, les bandes, le coût de revient et la main-d'œuvre salariée imputée sont un suivi de gestion : la main-d'œuvre salariée se paie par le module
 // Salaires (aucune écriture ici), et la valeur des récoltes, du cheptel et des stocks de fin d'exercice reste à passer avec l'expert-comptable.
-// Les comptes 6021, 6022, 7012, 4191, 6055, 6132, 6155, 6182, 6282, 632 et 6612 sont à confirmer avec l'expert-comptable.
+// Les comptes 6021, 6022, 7012, 4191, 60613, 6132, 6155, 62481, 6282, 62261 et 6212 sont à confirmer avec l'expert-comptable.
 
-const AG_DEPENSES = [["main_oeuvre", "Main-d'œuvre journalière (journaliers)", "6612"], ["salarie", "Main-d'œuvre salariée imputée (déjà payée par Salaires, sans écriture)", ""], ["animaux", "Achat d'animaux", "6022"], ["veto", "Vétérinaire et agronome (honoraires)", "632"], ["terre", "Location de terre (fermage)", "6132"], ["energie", "Eau, irrigation, carburant", "6055"], ["entretien", "Entretien du matériel, clôtures et bâtiments", "6155"], ["transport", "Transport des récoltes et des animaux", "6182"], ["autre", "Autres frais", "6282"]];
+const AG_DEPENSES = [["main_oeuvre", "Main-d'œuvre journalière (journaliers)", "6212"], ["salarie", "Main-d'œuvre salariée imputée (déjà payée par Salaires, sans écriture)", ""], ["animaux", "Achat d'animaux", "6022"], ["veto", "Vétérinaire et agronome (honoraires)", "62261"], ["terre", "Location de terre (fermage)", "6132"], ["energie", "Eau, irrigation, carburant", "60613"], ["entretien", "Entretien du matériel, clôtures et bâtiments", "6155"], ["transport", "Transport des récoltes et des animaux", "62481"], ["autre", "Autres frais", "6282"]];
 const AG_ETATS_CMD = [["devis", "Devis"], ["confirmee", "Confirmée"], ["enprod", "En préparation"], ["prete", "Prête à livrer"], ["livree", "Livrée et facturée"], ["annulee", "Annulée"]];
 const AG_COMPTES = {
   "411": { name: "Clients", type: "Actif" },
@@ -33,13 +33,13 @@ const AG_COMPTES = {
   "4191": { name: "Clients — avances et acomptes reçus", type: "Passif" },
   "6021": { name: "Achats d'intrants agricoles (semences, engrais, aliments, produits vétérinaires)", type: "Charge" },
   "6022": { name: "Achats d'animaux d'élevage (poussins, alevins, reproducteurs)", type: "Charge" },
-  "6055": { name: "Eau d'irrigation, énergie et carburant agricole", type: "Charge" },
+  "60613": { name: "Eau d'irrigation, énergie et carburant agricole", type: "Charge" },
   "6132": { name: "Location de terres agricoles (fermage)", type: "Charge" },
   "6155": { name: "Entretien du matériel agricole, des clôtures et des bâtiments d'élevage", type: "Charge" },
-  "6182": { name: "Transport des récoltes et des animaux", type: "Charge" },
+  "62481": { name: "Transport des récoltes et des animaux", type: "Charge" },
   "6282": { name: "Autres frais d'exploitation agricole", type: "Charge" },
-  "632": { name: "Honoraires (vétérinaire, agronome)", type: "Charge" },
-  "6612": { name: "Main-d'œuvre agricole (journaliers)", type: "Charge" },
+  "62261": { name: "Honoraires (vétérinaire, agronome)", type: "Charge" },
+  "6212": { name: "Main-d'œuvre agricole (journaliers)", type: "Charge" },
   "7012": { name: "Ventes de produits agricoles et d'animaux d'élevage", type: "Produit" },
   "512": { name: "Banque", type: "Actif" },
   "530": { name: "Caisse", type: "Actif" },

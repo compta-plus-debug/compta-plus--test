@@ -14,7 +14,7 @@
 // Importation (méthode du stock en charge : 607 / 608 ; méthode du stock en actif : tout en 370) :
 //  • facture fournisseur (marchandise + fret + assurance) : Débit 607 et 608 (ou 370) / Crédit 401 ;
 //  • droits de douane, taxe de vérification, prélèvement de 2 %, transit, magasinage, surestaries : Débit 608 (ou 370) / Crédit caisse, banque ou 401 ;
-//  • TCA payée à l'importation : Débit 4456 (récupérable) ; acompte d'impôt sur le revenu : Débit 4458 (à imputer) ;
+//  • TCA payée à l'importation : Débit 4456 (récupérable) ; acompte d'impôt sur le revenu : Débit 444 (à imputer) ;
 //  • règlement du fournisseur en dollars : Débit 401 / Crédit caisse ou banque, écart de change en 666 ou 766.
 // Exportation : Débit 411 / Crédit 707 (et 445 si la TCA s'applique, taux 0 par défaut à confirmer), encaissement : Débit banque ou caisse / Crédit 411,
 // écart de change en 666 ou 766 ; coût de revient des marchandises sorties : Débit 6037 / Crédit 370 (méthode du stock en actif).
@@ -31,6 +31,7 @@ const IE_COMPTES = {
   "4456": { name: "Taxe déductible sur achats (TCA)", type: "Actif" },
   "405": { name: "T.C.A. à payer", type: "Passif" },
   "445": { name: "Taxe collectée sur ventes (TCA)", type: "Passif" },
+  "444": { name: "Acompte d'impôt sur le revenu payé à l'importation (à imputer)", type: "Actif" },
   "4458": { name: "Acompte d'impôt sur le revenu payé à l'importation (à imputer)", type: "Actif" },
   "6037": { name: "Coût des marchandises vendues", type: "Charge" },
   "624": { name: "Transports et frais d'expédition (exportation)", type: "Charge" },

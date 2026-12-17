@@ -13,11 +13,11 @@
 // Comptabilité (tout en gourdes) :
 //  • don, subvention, dîme, offrande, collecte : Débit caisse ou banque / Crédit 7581 (dons), 7582 (subventions et bailleurs), 7584 (dîmes et offrandes), 7585 (collectes), 7589 (autres) ;
 //  • cotisation d'un membre : Débit caisse ou banque / Crédit 7583 ;
-//  • dépense : Débit 6041, 6581, 6331, 6183, 6322, 6231, 6133, 6056, 6613 ou 6283 selon la nature / Crédit caisse, banque ou 401 (à payer) ;
+//  • dépense : Débit 6041, 6581, 6287, 6251, 6226, 6231, 6133, 60614, 6213 ou 6283 selon la nature / Crédit caisse, banque ou 401 (à payer) ;
 //  • règlement d'une dette : Débit 401 / Crédit caisse ou banque ;
 //  • toute annulation passe une écriture inverse.
 // Les fonds (projets), les virements entre fonds et les budgets sont un suivi de gestion : ils ne passent aucune écriture. Le personnel salarié imputé à un fonds se paie par le module
-// Salaires (aucune écriture ici). Les comptes 7581 à 7589 et 6041 à 6613 sont à confirmer avec l'expert-comptable (plan comptable des organisations à but non lucratif).
+// Salaires (aucune écriture ici). Les comptes 7581 à 7589 et 6041 à 6213 sont à confirmer avec l'expert-comptable (plan comptable des organisations à but non lucratif).
 // Un reçu de don n'a valeur de reçu fiscal que si l'organisation y est autorisée par la DGI : le reçu l'indique.
 
 const OG_TYPES = [["ong", "ONG (projets financés par des bailleurs)"], ["association", "Association ou club"], ["eglise", "Église ou communauté religieuse"], ["fondation", "Fondation ou école communautaire"]];
@@ -37,7 +37,7 @@ const OG_LIB_DEP = {
 };
 const OG_RECETTES = [["don", "Don", "7581"], ["subvention", "Subvention ou financement", "7582"], ["cotisation", "Cotisation de membre", "7583"], ["dime", "Dîme", "7584"], ["offrande", "Offrande", "7584"], ["collecte", "Collecte, vente ou activité de levée de fonds", "7585"], ["autre", "Autre recette", "7589"]];
 const OG_RECETTES_PAR_TYPE = { ong: ["subvention", "don", "collecte", "autre"], association: ["don", "collecte", "subvention", "autre"], eglise: ["dime", "offrande", "don", "collecte", "autre"], fondation: ["don", "subvention", "collecte", "autre"] };
-const OG_DEPENSES = [["activites", "Fournitures et matériel des activités", "6041"], ["aides", "Aides et secours aux bénéficiaires", "6581"], ["formation", "Formation, ateliers et réunions", "6331"], ["transport", "Transport et déplacements", "6183"], ["honoraires", "Honoraires et consultants", "6322"], ["communication", "Communication et publicité", "6231"], ["loyer", "Loyer des locaux", "6133"], ["energie", "Eau, électricité et énergie", "6056"], ["temporaires", "Personnel temporaire et vacataires", "6613"], ["salarie", "Personnel salarié imputé (déjà payé par Salaires, sans écriture)", ""], ["autre", "Autres frais de fonctionnement", "6283"]];
+const OG_DEPENSES = [["activites", "Fournitures et matériel des activités", "6041"], ["aides", "Aides et secours aux bénéficiaires", "6581"], ["formation", "Formation, ateliers et réunions", "6287"], ["transport", "Transport et déplacements", "6251"], ["honoraires", "Honoraires et consultants", "6226"], ["communication", "Communication et publicité", "6231"], ["loyer", "Loyer des locaux", "6133"], ["energie", "Eau, électricité et énergie", "60614"], ["temporaires", "Personnel temporaire et vacataires", "6213"], ["salarie", "Personnel salarié imputé (déjà payé par Salaires, sans écriture)", ""], ["autre", "Autres frais de fonctionnement", "6283"]];
 const OG_MOTIFS_BASE = [["accord", "Dépassement accepté par {B} ou le comité"], ["avance", "Avance du fonds général (à rembourser au fonds)"], ["report", "Report de crédit d'une autre période"], ["erreur", "Erreur de budget à corriger"], ["autre", "Autre raison (à préciser)"]];
 const OG_PERIODES = [["annuelle", "Annuelle"], ["trimestrielle", "Trimestrielle"], ["mensuelle", "Mensuelle"]];
 const OG_CONTACTS = [["particulier", "Particulier"], ["entreprise", "Entreprise"], ["bailleur", "Bailleur (institution, agence)"], ["partenaire", "Église, association ou ONG partenaire"]];
@@ -54,13 +54,13 @@ const OG_COMPTES = {
   "7589": { name: "Autres produits des activités", type: "Produit" },
   "6041": { name: "Fournitures et matériel des activités", type: "Charge" },
   "6581": { name: "Aides et secours aux bénéficiaires", type: "Charge" },
-  "6331": { name: "Formation, ateliers et réunions", type: "Charge" },
-  "6183": { name: "Transport et déplacements de mission", type: "Charge" },
-  "6322": { name: "Honoraires et consultants", type: "Charge" },
+  "6287": { name: "Formation, ateliers et réunions", type: "Charge" },
+  "6251": { name: "Transport et déplacements de mission", type: "Charge" },
+  "6226": { name: "Honoraires et consultants", type: "Charge" },
   "6231": { name: "Communication et publicité", type: "Charge" },
   "6133": { name: "Loyer des locaux", type: "Charge" },
-  "6056": { name: "Eau, électricité et énergie des locaux", type: "Charge" },
-  "6613": { name: "Personnel temporaire et vacataires", type: "Charge" },
+  "60614": { name: "Eau, électricité et énergie des locaux", type: "Charge" },
+  "6213": { name: "Personnel temporaire et vacataires", type: "Charge" },
   "6283": { name: "Autres frais de fonctionnement", type: "Charge" },
 };
 const ogR2 = (n) => { const v = Math.round((Number(n) || 0) * 100) / 100; return Number.isFinite(v) && Math.abs(v) <= 1e11 ? v : 0; }; // montant démesuré ou illisible = 0 (refusé par les formulaires)

@@ -755,7 +755,7 @@ function versementNatureDuCompte(code) {
   // Comptes par clé logique (valable sur les deux plans) ; les préfixes restent pour les codes du plan actuel.
   if (c.startsWith("613") || [compteOperation("loyers"), compteOperation("loyer_locaux")].includes(c)) return "Loyers";
   if (c.startsWith("622")) return "Honoraires et prestations de services";
-  if (c.startsWith("66") || c === compteOperation("interets_emprunts")) return "Intérêts";
+  if ((c.startsWith("66") && !["661", "6612", "6613"].includes(c)) || c === compteOperation("interets_emprunts")) return "Intérêts";
   return "";
 }
 function VersementsAnnuelsPanel({ payslips, employees, purchases, suppliers, entries, settings }) {

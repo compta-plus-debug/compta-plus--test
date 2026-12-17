@@ -14,25 +14,25 @@
 //  • loyer émis : Débit 411 (total) / Crédit 706 (loyers), 708 (charges refacturées) et 445 (taxe, seulement si activée) ;
 //  • encaissement : Débit caisse ou banque / Crédit 411 ;
 //  • dépôt de garantie reçu : Débit caisse ou banque / Crédit 165 ; rendu : Débit 165 / Crédit caisse ou banque (et 708 pour la retenue) ;
-//  • dépense d'un bien : Débit 6152 entretien et réparations, 6411 impôts fonciers, 616 assurance, 605 eau et électricité, 628 autres /
+//  • dépense d'un bien : Débit 6152 entretien et réparations, 63512 impôts fonciers, 616 assurance, 6061 eau et électricité, 628 autres /
 //    Crédit caisse, banque ou 401 (à payer) ;
 //  • toute annulation passe une écriture inverse.
-// Les comptes 706, 708, 165, 6152, 6411, 616, 605 et 628 sont à confirmer avec l'expert-comptable.
+// Les comptes 706, 708, 165, 6152, 63512, 616, 6061 et 628 sont à confirmer avec l'expert-comptable.
 
-const IM_DEPENSES = [["entretien", "Entretien et réparations", "6152"], ["taxes", "Impôts fonciers et taxes", "6411"], ["assurance", "Assurance du bien", "616"], ["eau", "Eau, électricité (parties communes ou à charge)", "605"], ["autre", "Autres frais", "628"]];
+const IM_DEPENSES = [["entretien", "Entretien et réparations", "6152"], ["taxes", "Impôts fonciers et taxes", "63512"], ["assurance", "Assurance du bien", "616"], ["eau", "Eau, électricité (parties communes ou à charge)", "6061"], ["autre", "Autres frais", "628"]];
 const IM_COMPTES = {
   "411": { name: "Clients (locataires)", type: "Actif" },
   "401": { name: "Fournisseurs", type: "Passif" },
   "405": { name: "T.C.A. à payer", type: "Passif" },
   "445": { name: "Taxe collectée sur ventes (TCA)", type: "Passif" },
   "165": { name: "Dépôts et cautionnements reçus", type: "Passif" },
-  "706": { name: "Loyers", type: "Produit" },
+  "7069": { name: "Loyers", type: "Produit" },
   "708": { name: "Charges locatives refacturées et produits annexes", type: "Produit" },
   "6152": { name: "Entretien et réparations des immeubles", type: "Charge" },
-  "6411": { name: "Impôts fonciers et taxes annexes", type: "Charge" },
-  "616": { name: "Primes d'assurance", type: "Charge" },
-  "605": { name: "Eau, électricité, énergie", type: "Charge" },
-  "628": { name: "Autres frais de gestion locative", type: "Charge" },
+  "63512": { name: "Impôts fonciers et taxes annexes", type: "Charge" },
+  "616": { name: "Assurances", type: "Charge" },
+  "6061": { name: "Eau, électricité, énergie", type: "Charge" },
+  "628": { name: "Autres charges externes", type: "Charge" },
   "512": { name: "Banque", type: "Actif" },
   "530": { name: "Caisse", type: "Actif" },
 };

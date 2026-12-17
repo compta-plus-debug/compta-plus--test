@@ -1,6 +1,7 @@
 // ═══ MODULE ═══
 // @module Compta assistant de controle
 // @depends codeAffiche, compteOperation, estCompteClient, planComptableCourant, asstHowToBlocs, stockReconcile, todayStr, uid, useState, typeDuCompte, estCompteCharge, estCompteProduit
+//   planComptableCourant, typeParClasse
 // @exports AssistantPanel, asstApplyFix, asstScan
 // ═══ FIN DE L'EN-TÊTE ═══
 // === A:PURE ===
@@ -35,6 +36,7 @@ function asstAccountType(code) {
   const c = String(code || "");
   const typePcn = typeDuCompte(c);
   if (typePcn) return typePcn;
+  if (planComptableCourant() === "pcn") return typeParClasse(c);
   if (c.startsWith("1")) return "Capitaux propres";
   if (c.startsWith("6")) return "Charge";
   if (c.startsWith("7")) return "Produit";
@@ -73,7 +75,7 @@ function asstScan({ entries, accounts, settings, today, hasSecurityPin, lastBack
     if (lines.length === 2 && e.kind !== "cogs" && !e.fx && !ASST_NEUTRAL_LABEL.test(e.label || "")) {
       const bad = lines.find((l) => {
         const code = String(l.account || "");
-        if (/^(603|609|709|666|766)/.test(code)) return false;
+        if ((planComptableCourant() === "pcn" ? /^(609|709|71|72|7515|6505)/ : /^(603|609|709|666|766)/).test(code)) return false;
         return (estCompteCharge(code) && Number(l.credit) > 0) || (estCompteProduit(code) && Number(l.debit) > 0);
       });
       if (bad) {

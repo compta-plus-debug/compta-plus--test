@@ -4,6 +4,7 @@
 //   makeChequeRecord, normalizeClientName, rangModule, simpleEntry, todayStr, uid
 //   compteOperation
 //   useAssistedAnomalyGate, useBackNav, useBrouillon, useEffect, useState
+//   planComptableCourant
 // @exports CRMModule
 // ═══ FIN DE L'EN-TÊTE ═══
 // Provision pour créances douteuses — mêmes principes que la dépréciation de
@@ -164,10 +165,11 @@ function ProvisionsCreancesPanel({ rows, clients, setClients, entries, setEntrie
 
 function CRMModule({ setCheques, clients, setClients, invoices, setInvoices, entries, setEntries, accounts, setAccounts, planTier, recordPendingRecommendation, currentUserEmail, role, showToast, logAudit, verifyTransactionSaved, pendingApprovals, setPendingApprovals, settings }) {
   useEffect(() => {
+    if (planComptableCourant() !== "actuel") return;
     const missing = [
       { code: "491", name: "Provisions pour créances douteuses", type: "Actif" },
-      { code: "6816", name: "Dotations aux provisions pour créances douteuses", type: "Charge" },
-      { code: "7816", name: "Reprises sur provisions pour créances douteuses", type: "Produit" },
+      { code: "68174", name: "Dotations aux provisions pour créances douteuses", type: "Charge" },
+      { code: "78174", name: "Reprises sur provisions pour créances douteuses", type: "Produit" },
       { code: "654", name: "Pertes sur créances irrécouvrables", type: "Charge" },
     ].filter((a) => !accounts.some((existing) => existing.code === a.code));
     if (missing.length > 0) setAccounts((prev) => [...prev, ...missing]);

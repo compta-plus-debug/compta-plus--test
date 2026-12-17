@@ -11,6 +11,7 @@
 //   isLocked, rangModule, sha256Hex, simpleEntry, suggestAccountFromHistory, todayStr, uid
 //   useAssistedAnomalyGate, useBackNav, useEffect, useState, verifyChain, verifyChainFull
 //   compteOperation
+//   compteOperation, estCompteCapitalAssocie, radicalCapitalAssocie
 // @exports ComptaModule
 // ═══ FIN DE L'EN-TÊTE ═══
 const ADJUST_TABS = ["journal", "plan", "immobilisations", "regularisations", "avances", "risques"];
@@ -52,9 +53,9 @@ function ComptaModule({ accounts, setAccounts, entries, setEntries: setEntriesPr
   // --- Associés (sous-comptes de capital 101.N) ---
   const lastAssociateSubmitRef = React.useRef(0);
   const associateAccounts = accounts
-    .filter((a) => /^101\.\d+$/.test(a.code))
+    .filter((a) => estCompteCapitalAssocie(a.code))
     .map((a) => ({ ...a, solde: -(balances[a.code] || 0) }));
-  const emptyAssociateForm = { mode: "existing", associateCode: "", newName: "", date: todayStr(), amount: "", payAccount: "530" };
+  const emptyAssociateForm = { mode: "existing", associateCode: "", newName: "", date: todayStr(), amount: "", payAccount: compteOperation("caisse") };
   const [associateForm, setAssociateForm] = useState(emptyAssociateForm);
 
   const recordCapitalContribution = () => {
@@ -73,10 +74,10 @@ function ComptaModule({ accounts, setAccounts, entries, setEntries: setEntriesPr
       if (!associateForm.newName.trim()) { showToast("Le nom de l'associé est requis."); return; }
       associateName = associateForm.newName.trim();
       const usedNums = accounts
-        .map((a) => { const m = a.code.match(/^101\.(\d+)$/); return m ? Number(m[1]) : 0; })
+        .map((a) => { const m = a.code.match(/\.(\d+)$/); return m && estCompteCapitalAssocie(a.code) ? Number(m[1]) : 0; })
         .filter(Boolean);
       const nextNum = (usedNums.length ? Math.max(...usedNums) : 0) + 1;
-      subCode = `101.${nextNum}`;
+      subCode = `${radicalCapitalAssocie()}.${nextNum}`;
       accountsToAdd = { code: subCode, name: `Capital — ${associateName}`, type: "Capitaux propres" };
     } else {
       if (!subCode) { showToast("Sélectionnez un associé."); return; }
@@ -207,7 +208,7 @@ function ComptaModule({ accounts, setAccounts, entries, setEntries: setEntriesPr
     const tax = Number(inv.totalTax) || 0;
     const credits = Object.values(byAccount).reduce((x, y) => x + y, 0) + (tax > 0 ? tax : 0);
     if (Math.abs(credits - total) > 0.05) return { problem: "les montants de la facture ne s'équilibrent pas" };
-    const payAccount = inv.paymentMode === "caisse" ? compteOperation("caisse") : inv.paymentMode === "banque" ? compteOperation("banque") : "411";
+    const payAccount = inv.paymentMode === "caisse" ? compteOperation("caisse") : inv.paymentMode === "banque" ? compteOperation("banque") : compteOperation("clients", "haiti");
     const nowIso = new Date().toISOString();
     const entry = {
       id: uid(), invoiceId: inv.id, date: inv.date, createdAt: nowIso, regenerated: true,
@@ -935,7 +936,7 @@ function ComptaModule({ accounts, setAccounts, entries, setEntries: setEntriesPr
       {tab === "associes" && (
         <div className="bg-white rounded-lg p-6" style={{ border: "1px solid #E4DFD1" }}>
           <p className="text-sm mb-4" style={{ color: "#7A7460" }}>
-            Chaque associé a son propre sous-compte de capital (101.1, 101.2…), pour suivre séparément qui a apporté combien. Un nouvel apport pour un associé déjà enregistré vient s'ajouter à son sous-compte existant.
+            Chaque associé a son propre sous-compte de capital ({radicalCapitalAssocie()}.1, {radicalCapitalAssocie()}.2…), pour suivre séparément qui a apporté combien. Un nouvel apport pour un associé déjà enregistré vient s'ajouter à son sous-compte existant.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
@@ -973,8 +974,8 @@ function ComptaModule({ accounts, setAccounts, entries, setEntries: setEntriesPr
               <label className="text-xs" style={{ color: "#8A8370" }}>Reçu sur</label>
               <select value={associateForm.payAccount} onChange={(e) => setAssociateForm({ ...associateForm, payAccount: e.target.value })}
                 className="block w-full border rounded px-2 py-1.5 text-sm mt-1" style={{ borderColor: "#DDD6C4" }}>
-                <option value="530">Caisse</option>
-                <option value="512">Banque</option>
+                <option value={compteOperation("caisse")}>Caisse</option>
+                <option value={compteOperation("banque")}>Banque</option>
               </select>
             </div>
           </div>

@@ -5,6 +5,7 @@
 //   useState
 //   DEFAULT_ACCOUNTS, PLAN_COMPTABLE_PCN, compteOperation, setPlanComptableCourant
 //   compteOperation
+//   compteOperation
 // @exports BK_LABELS, PartialResetPanel, PlanComptablePanel, PricePolicyPanel, RestorePreviewModal, bkBalance, bkBuildFile, bkDiff, bkDownload
 //   bkVerify, rpSave
 // ═══ FIN DE L'EN-TÊTE ═══
@@ -113,7 +114,7 @@ function StockMethodPanel({ settings, setSettings, accounts, entries, setEntries
 
   const balances = computeBalances(accounts, entries);
   const bal370 = round2(soldeStock(balances));
-  const bal39 = round2(balances["39"] || 0);
+  const bal39 = round2(balances[compteOperation("depreciation_stocks")] || 0);
   const goods = products.filter((p) => p.type === "marchandise");
   const stockOnHand = round2(goods.reduce((t, p) => t + (Number(p.stock) || 0) * (Number(p.costPrice) || 0), 0));
   const noCost = goods.filter((p) => (Number(p.stock) || 0) > 0 && !(Number(p.costPrice) > 0));
@@ -127,7 +128,7 @@ function StockMethodPanel({ settings, setSettings, accounts, entries, setEntries
   } else {
     if (bal370 > 0) lines.push({ account: compteOperation("achats_marchandises", "A"), debit: bal370, credit: 0 }, { account: compteOperation("stock_marchandises", "A"), debit: 0, credit: bal370 }); // passer le stock en charge
     if (bal370 < 0) lines.push({ account: compteOperation("stock_marchandises", "A"), debit: -bal370, credit: 0 }, { account: compteOperation("achats_marchandises", "A"), debit: 0, credit: -bal370 });
-    if (bal39 < 0) lines.push({ account: "39", debit: -bal39, credit: 0 }, { account: compteOperation("reprises_stocks"), debit: 0, credit: -bal39 }); // reprise des dépréciations
+    if (bal39 < 0) lines.push({ account: compteOperation("depreciation_stocks"), debit: -bal39, credit: 0 }, { account: compteOperation("reprises_stocks"), debit: 0, credit: -bal39 }); // reprise des dépréciations
   }
   const missing = [...new Set(lines.map((l) => l.account))].filter((c) => !hasAcc(c));
   const accName = (c) => accounts.find((a) => a.code === c)?.name || c;

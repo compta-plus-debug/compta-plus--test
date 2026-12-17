@@ -1,6 +1,7 @@
 // ═══ MODULE ═══
 // @module Rapports et bilans
 // @depends CalendrierFiscalPanel, ComparatifPanel, DeclarationIRPanel, DeclarationTCAPanel, Download
+//   planComptableCourant
 //   EC_BALANCE_COLS, EC_JOURNAL_COLS, FileDown, GroupedTabNav, MENTION_EXPERT
 //   MENTION_EXPERT_COURTE, Printer, RetenuesPrestationsPanel, SimpleDonutChart, SimpleLineChart, compteOperation
 //   VersementsAnnuelsPanel, computeBalances, downloadEtatsFinanciersPDF, downloadTablePDF
@@ -36,9 +37,28 @@ function fmtDC(n) {
 }
 
 // ── Chantier D : bilan classé, classement des flux de trésorerie ─────────────
+// PCN : classe 2 = stocks, 3 = immobilisations (39 = amortissements, sauf 397 dépréciation des stocks),
+// 42 et 50 = emprunts, 487 = provisions pour risques.
+function bdSectionPcn(a, c) {
+  if (a.type === "Actif") {
+    if (estCompteTresorerie(c)) return "treso";
+    if (c.startsWith("397") || c.startsWith("2")) return "stocks";
+    if (c.startsWith("39")) return "amort";
+    if (c.startsWith("3")) return "immo";
+    return "creances";
+  }
+  if (a.type === "Capitaux propres") return "capitaux";
+  if (a.type === "Passif") {
+    if (c.startsWith("487")) return "provisions";
+    if (c.startsWith("42") || c.startsWith("50")) return "dettesFin";
+    return "dettesExpl";
+  }
+  return null;
+}
 // Rubrique de bilan d'un compte, d'après son type et le début de son code.
 function bdAccountSection(a) {
   const c = String(a.code);
+  if (planComptableCourant() === "pcn") return bdSectionPcn(a, c);
   if (a.type === "Actif") {
     if (estCompteTresorerie(c)) return "treso"; // caisse, banque, effets à encaisser : selon le plan en vigueur
     if (c.startsWith("28") || c.startsWith("29")) return "amort";
@@ -170,6 +190,10 @@ function BilanClasseView({ cur, prev }) {
 // trois montants est toujours égale à la variation réelle de trésorerie de l'écriture.
 function fluxClassOf(code) {
   const c = String(code);
+  if (planComptableCourant() === "pcn") {
+    if ((c.startsWith("3") && !c.startsWith("39")) || c.startsWith("4110")) return "investissement";
+    return /^(42|50|54|55|56|481)/.test(c) ? "financement" : "exploitation";
+  }
   if ((c.startsWith("2") && !c.startsWith("28") && !c.startsWith("29")) || c.startsWith("404")) return "investissement";
   if (/^(10|11|12|13|14|16|17|45)/.test(c)) return "financement";
   return "exploitation";

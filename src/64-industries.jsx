@@ -17,13 +17,13 @@
 //  • achat de matières : Débit 601 / Crédit caisse, banque ou 401 (à payer) ; règlement d'une dette : Débit 401 / Crédit caisse ou banque ;
 //  • facture de vente : Débit 411 (net), 4191 (acompte imputé) / Crédit 701 (ventes) et 445 (taxe, seulement si activée) ;
 //  • acompte de commande : Débit caisse ou banque / Crédit 4191 ; encaissement : Débit caisse ou banque / Crédit 411 ;
-//  • dépense d'atelier : Débit 602 emballages, 605 énergie, 613 loyer de l'atelier, 615 entretien et réparations, 618 transport, 628 autres / Crédit caisse, banque ou 401 ;
+//  • dépense d'atelier : Débit 602 emballages, 6061 énergie, 613 loyer de l'atelier, 615 entretien et réparations, 6248 transport, 628 autres / Crédit caisse, banque ou 401 ;
 //  • toute annulation passe une écriture inverse.
 // Le stock, les lots, le coût de revient et la main-d'œuvre des lots sont un suivi de gestion : la main-d'œuvre se paie par le module Salaires
 // (aucune écriture de salaire ici), et la variation de stock de fin d'exercice reste à passer avec l'expert-comptable.
-// Les comptes 601, 701, 4191, 602, 605, 613, 615, 618 et 628 sont à confirmer avec l'expert-comptable.
+// Les comptes 601, 701, 4191, 602, 6061, 613, 615, 6248 et 628 sont à confirmer avec l'expert-comptable.
 
-const IN_DEPENSES = [["emballage", "Emballages et étiquettes", "602"], ["energie", "Énergie (électricité, gaz, charbon, eau)", "605"], ["loyer", "Loyer de l'atelier", "613"], ["entretien", "Entretien et réparation du matériel", "615"], ["transport", "Transport", "618"], ["autre", "Autres frais", "628"]];
+const IN_DEPENSES = [["emballage", "Emballages et étiquettes", "602"], ["energie", "Énergie (électricité, gaz, charbon, eau)", "6061"], ["loyer", "Loyer de l'atelier", "613"], ["entretien", "Entretien et réparation du matériel", "615"], ["transport", "Transport", "6248"], ["autre", "Autres frais", "628"]];
 const IN_ETATS_CMD = [["devis", "Devis"], ["confirmee", "Confirmée"], ["enprod", "En fabrication"], ["prete", "Prête"], ["livree", "Livrée et facturée"], ["annulee", "Annulée"]];
 const IN_COMPTES = {
   "411": { name: "Clients", type: "Actif" },
@@ -31,13 +31,13 @@ const IN_COMPTES = {
   "405": { name: "T.C.A. à payer", type: "Passif" },
   "445": { name: "Taxe collectée sur ventes (TCA)", type: "Passif" },
   "4191": { name: "Clients — avances et acomptes reçus", type: "Passif" },
-  "601": { name: "Achats de matières premières", type: "Charge" },
+  "6011": { name: "Achats de matières premières", type: "Charge" },
   "602": { name: "Achats d'emballages et fournitures", type: "Charge" },
-  "605": { name: "Eau, électricité, énergie", type: "Charge" },
-  "613": { name: "Loyers", type: "Charge" },
+  "6061": { name: "Eau, électricité, énergie", type: "Charge" },
+  "613": { name: "Loyers et charges locatives", type: "Charge" },
   "615": { name: "Entretien et réparations", type: "Charge" },
-  "618": { name: "Transports", type: "Charge" },
-  "628": { name: "Autres charges d'exploitation", type: "Charge" },
+  "6248": { name: "Transports", type: "Charge" },
+  "628": { name: "Autres charges externes", type: "Charge" },
   "701": { name: "Ventes de produits fabriqués", type: "Produit" },
   "512": { name: "Banque", type: "Actif" },
   "530": { name: "Caisse", type: "Actif" },
@@ -228,8 +228,8 @@ function IndusModule({ suppliers, indus, setIndus, entries, setEntries, accounts
     if (fa.mode === "apayer" && !fa.supplier.trim()) { showToast("Pour un achat à payer plus tard, indiquez le fournisseur."); return; }
     if (!verifDate(fa.date, "enregistrer cet achat")) return;
     const cpt = compteMode(fa.mode);
-    inAjouterComptes(accounts, setAccounts, [compteOperation("achats_materiaux_chantier"), cpt]);
-    const e = ecrire(fa.date, "Achat " + nomMat(fa.matId) + (fa.supplier.trim() ? " — " + fa.supplier.trim() : ""), [{ account: compteOperation("achats_materiaux_chantier"), debit: amount, credit: 0 }, { account: cpt, debit: 0, credit: amount }], fa.matId);
+    inAjouterComptes(accounts, setAccounts, [compteOperation("achats_matieres_industrie"), cpt]);
+    const e = ecrire(fa.date, "Achat " + nomMat(fa.matId) + (fa.supplier.trim() ? " — " + fa.supplier.trim() : ""), [{ account: compteOperation("achats_matieres_industrie"), debit: amount, credit: 0 }, { account: cpt, debit: 0, credit: amount }], fa.matId);
     ajouter({ type: "achat", id: inId(), date: fa.date, matId: fa.matId, qty, amount, supplier: fa.supplier.trim(), mode: fa.mode, entryId: e.id, status: "valide", settlements: [], by: currentUserEmail || "" });
     setFa({ ...fa, qty: "", amount: "" });
     showToast("Achat enregistré : " + qty + " " + unitMat(fa.matId) + " pour " + fmt(amount) + "."); logAudit("Industries", "Achat de matière", nomMat(fa.matId) + " — " + fmt(amount));

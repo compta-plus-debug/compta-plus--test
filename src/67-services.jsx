@@ -15,10 +15,10 @@
 // Comptabilité (tout en gourdes) :
 //  • facture au comptant : Débit caisse ou banque / Crédit 706 (prestations, hors taxe) et 445 (taxe, seulement si activée) ;
 //  • facture à crédit : Débit 411 / Crédit 706 et 445 ; encaissement : Débit caisse ou banque / Crédit 411 ;
-//  • dépense : Débit 601, 611, 622, 618, 6133, 6056, 6231, 6322 ou 628 selon la nature / Crédit caisse, banque ou 401 (à payer) ; règlement : Débit 401 / Crédit caisse ou banque ;
+//  • dépense : Débit 6028, 611, 6135, 6248, 6133, 60614, 6231, 6226 ou 628 selon la nature / Crédit caisse, banque ou 401 (à payer) ; règlement : Débit 401 / Crédit caisse ou banque ;
 //  • le personnel salarié se paie par le module Salaires (aucune écriture ici) ;
 //  • toute annulation passe une écriture inverse.
-// Les comptes 706, 445, 601, 611, 622, 618, 6133, 6056, 6231, 6322 et 628 sont à confirmer avec l'expert-comptable. Ce module aide à tenir les comptes : il ne remplace
+// Les comptes 706, 445, 6028, 611, 6135, 6248, 6133, 60614, 6231, 6226 et 628 sont à confirmer avec l'expert-comptable. Ce module aide à tenir les comptes : il ne remplace
 // ni l'expert-comptable ni les avis des autorités (déclarations, taxes, licences et autorisations propres à chaque métier).
 
 const SV_TYPES = [["securite", "Sécurité privée et gardiennage"], ["loisirs", "Club, discothèque, bar, événementiel"], ["beaute", "Salon de coiffure, beauté, bien-être"], ["nettoyage", "Nettoyage, entretien, jardinage"], ["conseil", "Conseil, formation, agence, cabinet"], ["atelier", "Réparation, maintenance, installation"], ["autre", "Autre service"]];
@@ -32,7 +32,7 @@ const SV_VOC = {
   autre: { clients: "Clients", interv: "Intervenant", exPrest: "Votre prestation, vendue à l'heure, à la séance ou au forfait…", unit: "forfait", guideContrat: "Les prestations récurrentes se facturent avec un contrat mensuel." },
 };
 const SV_UNITES = [["heure", "Heure"], ["jour", "Jour"], ["mois", "Mois"], ["séance", "Séance"], ["soirée", "Soirée"], ["intervention", "Intervention"], ["personne", "Personne"], ["forfait", "Forfait"], ["pièce", "Pièce ou unité"]];
-const SV_DEPENSES = [["fournitures", "Fournitures et produits consommables", "601"], ["soustraitance", "Sous-traitance et intervenants externes", "611"], ["location", "Location de matériel et d'équipement", "622"], ["transport", "Transport et carburant", "618"], ["loyer", "Loyer des locaux", "6133"], ["energie", "Eau, électricité et énergie", "6056"], ["communication", "Communication et publicité", "6231"], ["honoraires", "Honoraires (comptable, juriste, autres)", "6322"], ["salarie", "Personnel salarié (déjà payé par Salaires, sans écriture)", ""], ["autre", "Autres frais", "628"]];
+const SV_DEPENSES = [["fournitures", "Fournitures et produits consommables", "6028"], ["soustraitance", "Sous-traitance et intervenants externes", "611"], ["location", "Location de matériel et d'équipement", "6135"], ["transport", "Transport et carburant", "6248"], ["loyer", "Loyer des locaux", "6133"], ["energie", "Eau, électricité et énergie", "60614"], ["communication", "Communication et publicité", "6231"], ["honoraires", "Honoraires (comptable, juriste, autres)", "6226"], ["salarie", "Personnel salarié (déjà payé par Salaires, sans écriture)", ""], ["autre", "Autres frais", "628"]];
 const SV_LIB_DEP = {
   securite: { fournitures: "Uniformes, radios et équipement", soustraitance: "Agents ou sociétés partenaires (sous-traitance)" },
   loisirs: { fournitures: "Boissons, consommables et décoration", soustraitance: "Artistes, DJ et prestataires de soirée", location: "Sono, éclairage et matériel de soirée" },
@@ -48,15 +48,15 @@ const SV_COMPTES = {
   "405": { name: "T.C.A. à payer", type: "Passif" },
   "445": { name: "Taxe collectée sur ventes (TCA)", type: "Passif" },
   "706": { name: "Prestations de services", type: "Produit" },
-  "601": { name: "Fournitures et produits consommables", type: "Charge" },
+  "6028": { name: "Fournitures et produits consommables", type: "Charge" },
   "611": { name: "Sous-traitance générale", type: "Charge" },
-  "622": { name: "Locations de matériel et d'équipement", type: "Charge" },
-  "618": { name: "Transports et carburant", type: "Charge" },
+  "6135": { name: "Locations de matériel et d\'engins", type: "Charge" },
+  "6248": { name: "Transports et carburant", type: "Charge" },
   "6133": { name: "Loyer des locaux", type: "Charge" },
-  "6056": { name: "Eau, électricité et énergie", type: "Charge" },
+  "60614": { name: "Eau, électricité et énergie", type: "Charge" },
   "6231": { name: "Communication et publicité", type: "Charge" },
-  "6322": { name: "Honoraires", type: "Charge" },
-  "628": { name: "Autres frais", type: "Charge" },
+  "6226": { name: "Honoraires", type: "Charge" },
+  "628": { name: "Autres charges externes", type: "Charge" },
   "512": { name: "Banque", type: "Actif" },
   "530": { name: "Caisse", type: "Actif" },
 };
@@ -130,7 +130,7 @@ function ServicesModule({ suppliers, services, setServices, entries, setEntries,
   const tcaRate = cfg.tcaOn ? Math.max(0, Math.min(100, Number(settings && settings.taxRate) || 0)) : 0;
   const ventesOk = ventes.filter((v) => v.status !== "annulé");
   const depsOk = deps.filter((d) => d.status !== "annulé");
-  const compteMode = (m) => (m === "banque" ? compteOperation("banque") : m === "credit" || m === "apayer" ? (m === "credit" ? "411" : compteOperation("fournisseurs", "local")) : compteOperation("caisse"));
+  const compteMode = (m) => (m === "banque" ? compteOperation("banque") : m === "credit" || m === "apayer" ? (m === "credit" ? compteOperation("clients", "haiti") : compteOperation("fournisseurs", "local")) : compteOperation("caisse"));
   const maj = (id, fn) => setServices((prev) => (prev || []).map((r) => (r.id === id ? fn(r) : r)));
   // Copie toujours à jour : deux clics rapides ne passent plus le contrôle des doublons avant la mise à jour de l'écran.
   const svRef = React.useRef(services || []);

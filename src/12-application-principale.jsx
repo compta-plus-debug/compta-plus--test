@@ -1,6 +1,8 @@
 // ═══ MODULE ═══
 // @module Application principale
 // @depends APP_VERSION, AchatModule, deconnexionSecurisee, AdminMfaEnforcer, AdminModule, AgriModule, AnnouncementsBanner
+//   setComptesUtilises
+//   estCompteTresorerie
 //   setPlanComptableCourant, PCN_DISPONIBLE, compteOperation
 //   BZ_ACCOUNTS, Boxes, BtpModule, CRMModule, CURRENT_CURRENCY, CabinetSpace, CaisseBanqueModule
 //   CentreDeGestionModule, ComingSoon, ComptaModule, CreditCard, DEFAULT_ACCOUNTS, DEFAULT_CLIENTS
@@ -20,6 +22,7 @@
 //   pjTraceText, resolveMembership, roleLabel, ruleRefusalMessage, sanitizeUserMessage
 //   sealEntries, secteursDroits, supabase, tarifPrixUsd, todayStr, uid, unwrapVersioned
 //   useBackNav, useEffect, useMemo, useState
+//   planComptableCourant
 // @exports App
 // ═══ FIN DE L'EN-TÊTE ═══
 // Protection légère de l'affichage : on ne peut ni glisser un texte de l'écran, ni le déposer dans un champ.
@@ -170,6 +173,7 @@ function App() {
   // entreprises, et les écritures les utilisant afficheraient un compte sans nom.
   useEffect(() => {
     if (!loaded) return;
+    if (settings.planComptable === "pcn") return; // le PCN a sa propre nomenclature : aucun compte du plan actuel n'y est ajouté
     const missing = [
       { code: "370", name: "Stock de marchandises", type: "Actif" },
       { code: "39", name: "Dépréciation des stocks", type: "Actif" },
@@ -177,8 +181,8 @@ function App() {
       { code: "6817", name: "Dotations aux dépréciations des stocks", type: "Charge" },
       { code: "7817", name: "Reprises sur dépréciations des stocks", type: "Produit" },
       { code: "491", name: "Provisions pour créances douteuses", type: "Actif" },
-      { code: "6816", name: "Dotations aux provisions pour créances douteuses", type: "Charge" },
-      { code: "7816", name: "Reprises sur provisions pour créances douteuses", type: "Produit" },
+      { code: "68174", name: "Dotations aux provisions pour créances douteuses", type: "Charge" },
+      { code: "78174", name: "Reprises sur provisions pour créances douteuses", type: "Produit" },
       { code: "654", name: "Pertes sur créances irrécouvrables", type: "Charge" },
       { code: "110", name: "Report à nouveau", type: "Capitaux propres" },
       { code: "106", name: "Réserves", type: "Capitaux propres" },
@@ -1258,12 +1262,12 @@ function App() {
   useEffect(() => {
     if (!loaded || !loadedCategoriesRef.current.accounts) return;
     if (!accounts.some((a) => a.code === "5112")) {
-      setAccounts((prev) => (prev.some((a) => a.code === "5112") ? prev : [...prev, { code: "5112", name: "Chèques à encaisser", type: "Actif" }]));
+      if (!(planComptableCourant() !== "actuel")) setAccounts((prev) => (prev.some((a) => a.code === "5112") ? prev : [...prev, { code: "5112", name: "Chèques à encaisser", type: "Actif" }]));
     }
     // Comptes utilisés par la Gestion avancée (acomptes 419, notes de frais 421, avoirs fournisseurs 409).
     const missingBz = BZ_ACCOUNTS.filter((b) => !accounts.some((a) => a.code === b.code));
     if (missingBz.length > 0) {
-      setAccounts((prev) => [...prev, ...missingBz.filter((b) => !prev.some((a) => a.code === b.code))]);
+      if (!(planComptableCourant() !== "actuel")) setAccounts((prev) => [...prev, ...missingBz.filter((b) => !prev.some((a) => a.code === b.code))]);
     }
   }, [loaded, accounts]);
 
@@ -1604,6 +1608,7 @@ function App() {
   }, [loaded]);
 
   const balances = useMemo(() => computeBalances(accounts, entries), [accounts, entries]);
+  setComptesUtilises(entries); // continuité des anciens codes (voir 73)
   const kpis = useMemo(() => computeKpis(accounts, balances), [accounts, balances]);
 
   const chartData = useMemo(() => {
@@ -1675,7 +1680,7 @@ function App() {
       const jour = (e.date || "").slice(0, 10);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(jour)) return;
       (e.lines || []).forEach((l) => {
-        if (l.account !== compteOperation("banque") && l.account !== compteOperation("caisse")) return;
+        if (planComptableCourant() === "pcn" ? !estCompteTresorerie(l.account) : l.account !== compteOperation("banque") && l.account !== compteOperation("caisse")) return;
         parJour[jour] = (parJour[jour] || 0) + Number(l.debit || 0) - Number(l.credit || 0);
       });
     });

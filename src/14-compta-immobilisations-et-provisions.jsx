@@ -3,6 +3,7 @@
 // @depends ASSET_CATEGORIES, _membership, detectAmountAnomaly, fmt, todayStr, uid, useAssistedAnomalyGate
 //   useBrouillon, useEffect, useState
 //   compteOperation
+//   compteEcriture
 // @exports AccrualsPanel, DeferralsPanel, ImmobilisationsPanel, RiskProvisionsPanel
 // ═══ FIN DE L'EN-TÊTE ═══
 // Registre des immobilisations — amortissement linéaire uniquement, dotations
@@ -59,17 +60,17 @@ function ImmobilisationsPanel({ accounts, assets, setAssets, entries, setEntries
       return;
     }
     const category = ASSET_CATEGORIES[Number(form.categoryIdx)];
-    const payAccount = form.paymentMode === "caisse" ? compteOperation("caisse") : form.paymentMode === "banque" ? compteOperation("banque") : "404";
+    const payAccount = form.paymentMode === "caisse" ? compteOperation("caisse") : form.paymentMode === "banque" ? compteOperation("banque") : compteOperation("fournisseurs_immobilisations");
     const commit = () => {
     const entry = {
       id: uid(), date: form.acquisitionDate, createdAt: new Date().toISOString(),
       label: `Acquisition immobilisation — ${form.name}`,
-      lines: [{ account: category.assetAccount, debit: value, credit: 0 }, { account: payAccount, debit: 0, credit: value }],
+      lines: [{ account: compteEcriture(category.assetAccount), debit: value, credit: 0 }, { account: payAccount, debit: 0, credit: value }],
     };
     setEntries((prev) => [...prev, entry]);
     setAssets((prev) => [...prev, {
       id: uid(), name: form.name.trim(), categoryLabel: category.label,
-      assetAccount: category.assetAccount, depreciationAccount: category.depreciationAccount,
+      assetAccount: compteEcriture(category.assetAccount), depreciationAccount: compteEcriture(category.depreciationAccount),
       acquisitionDate: form.acquisitionDate, originalValue: value, usefulLifeYears: years,
       method: form.method, degressiveRate,
       accumulatedDepreciation: 0, lastDepreciationDate: null, createdAt: new Date().toISOString(),
@@ -124,7 +125,7 @@ function ImmobilisationsPanel({ accounts, assets, setAssets, entries, setEntries
       newEntries.push({
         id: uid(), date: genDate, createdAt: new Date().toISOString(),
         label: `Dotation amortissement — ${a.name}`,
-        lines: [{ account: compteOperation("dotations_amortissements", ["2183", "2184"].includes(a.assetAccount) ? "bureau" : "autres"), debit: dotation, credit: 0 }, { account: a.depreciationAccount, debit: 0, credit: dotation }],
+        lines: [{ account: compteOperation("dotations_amortissements", ["2183", "2184", "3601", "3602"].includes(a.assetAccount) ? "bureau" : "autres"), debit: dotation, credit: 0 }, { account: compteEcriture(a.depreciationAccount), debit: 0, credit: dotation }],
       });
       count += 1; total += dotation;
       return { ...a, accumulatedDepreciation: (a.accumulatedDepreciation || 0) + dotation, lastDepreciationDate: genDate };
@@ -445,7 +446,7 @@ function DeferralsPanel({ accounts, deferrals, setDeferrals, entries, setEntries
     const counterAccount = form.type === "charge" ? "486" : "487";
     const payAccount = form.type === "charge"
       ? (form.paymentMode === "caisse" ? compteOperation("caisse") : form.paymentMode === "banque" ? compteOperation("banque") : compteOperation("fournisseurs", "local"))
-      : (form.paymentMode === "caisse" ? compteOperation("caisse") : form.paymentMode === "banque" ? compteOperation("banque") : "411");
+      : (form.paymentMode === "caisse" ? compteOperation("caisse") : form.paymentMode === "banque" ? compteOperation("banque") : compteOperation("clients", "haiti"));
     const commit = () => {
     const entry = {
       id: uid(), date: form.startDate, createdAt: new Date().toISOString(),

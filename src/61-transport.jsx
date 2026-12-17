@@ -14,23 +14,23 @@
 // Comptabilité (tout en gourdes) :
 //  • facture de voyage(s) : Débit 411 (total) / Crédit 706 (prestations de services) et 445 (TCA, seulement si activée) ;
 //  • encaissement : Débit caisse ou banque / Crédit 411 ;
-//  • dépense d'un véhicule : Débit 6053 carburant, 6242 entretien et réparations, 6252 assurance du véhicule, 618 autres frais /
+//  • dépense d'un véhicule : Débit 60612 carburant, 61552 entretien et réparations, 6163 assurance du véhicule, 6248 autres frais /
 //    Crédit caisse, banque ou 401 (à payer) ;
 //  • toute annulation passe une écriture inverse.
-// Les comptes 6053, 6242, 6252 et 618 sont à confirmer avec l'expert-comptable.
+// Les comptes 60612, 61552, 6163 et 6248 sont à confirmer avec l'expert-comptable.
 
 const TR_STATUTS = [["planifie", "Planifié"], ["encours", "En route"], ["livre", "Livré"], ["annule", "Annulé"]];
-const TR_DEPENSES = [["carburant", "Carburant", "6053"], ["entretien", "Entretien et réparations", "6242"], ["assurance", "Assurance du véhicule", "6252"], ["autre", "Autres frais (péages, stationnement, vignette…)", "618"]];
+const TR_DEPENSES = [["carburant", "Carburant", "60612"], ["entretien", "Entretien et réparations", "61552"], ["assurance", "Assurance du véhicule", "6163"], ["autre", "Autres frais (péages, stationnement, vignette…)", "6248"]];
 const TR_COMPTES = {
   "411": { name: "Clients", type: "Actif" },
   "401": { name: "Fournisseurs", type: "Passif" },
   "405": { name: "T.C.A. à payer", type: "Passif" },
   "445": { name: "Taxe collectée sur ventes (TCA)", type: "Passif" },
   "706": { name: "Prestations de services", type: "Produit" },
-  "6053": { name: "Carburant et lubrifiants", type: "Charge" },
-  "6242": { name: "Entretien et réparations du matériel de transport", type: "Charge" },
-  "6252": { name: "Assurance du matériel de transport", type: "Charge" },
-  "618": { name: "Autres frais de transport", type: "Charge" },
+  "60612": { name: "Carburant et lubrifiants", type: "Charge" },
+  "61552": { name: "Entretien et réparations du matériel de transport", type: "Charge" },
+  "6163": { name: "Assurance du matériel de transport", type: "Charge" },
+  "6248": { name: "Autres frais de transport", type: "Charge" },
   "512": { name: "Banque", type: "Actif" },
   "530": { name: "Caisse", type: "Actif" },
 };

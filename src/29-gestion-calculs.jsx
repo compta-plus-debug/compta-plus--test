@@ -21,6 +21,7 @@
 // ============================================================================
 const BZ_ACCOUNTS = [
   { code: "658", name: "Pertes sur stocks (péremption, casse)", type: "Charge" },
+  { code: "4191", name: "Clients — Avances et acomptes reçus", type: "Passif" },
   { code: "419", name: "Clients — Avances et acomptes reçus", type: "Passif" },
   { code: "421", name: "Personnel — Rémunérations dues (notes de frais)", type: "Passif" },
   { code: "409", name: "Fournisseurs débiteurs (avoirs à recevoir)", type: "Actif" },

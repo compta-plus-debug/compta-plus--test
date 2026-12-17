@@ -4,6 +4,7 @@
 //   RecordedStamp, RotateCcw, _membership, detectAmountAnomaly, downloadTablePDF, fmt
 //   isFutureDate, isLocked, rangModule, todayStr, uid, useAssistedAnomalyGate, useBackNav
 //   useEffect, useState, compteOperation
+//   planComptableCourant
 // @exports PayrollModule
 // ═══ FIN DE L'EN-TÊTE ═══
 // ── Chantier C : cotisations de paie à taux paramétrables ───────────────────
@@ -213,6 +214,7 @@ function PayrollModule({ accounts, setAccounts, entries, setEntries, employees, 
   // toucher aux comptes déjà là — ajout silencieux et sans risque au premier accès
   // au module, y compris pour une entreprise créée avant son existence.
   useEffect(() => {
+    if (planComptableCourant() !== "actuel") return;
     const missing = [];
     if (!accounts.some((a) => a.code === "425")) missing.push({ code: "425", name: "Avances et acomptes au personnel", type: "Actif" });
     if (!accounts.some((a) => a.code === "431")) missing.push({ code: "431", name: "Charges sociales et fiscales à payer", type: "Passif" });

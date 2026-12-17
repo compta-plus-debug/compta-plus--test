@@ -1,7 +1,7 @@
 // ═══ MODULE ═══
 // @module Compta emprunts
 // @depends codeAffiche, FX_GAIN_ACCOUNT, FX_LOSS_ACCOUNT, FX_USD_ACCOUNT, fmt, fmtFx, fmtRate, fxRateOn, fxcCostOut
-//   fxcPosition, isLocked, todayStr, uid, useState, estCompteTresorerie, compteOperation
+//   fxcPosition, isLocked, todayStr, uid, useState, estCompteTresorerie, compteOperation, compteDef, compteEcriture
 // @exports LoansPanel, loansTotals
 // ═══ FIN DE L'EN-TÊTE ═══
 // Emprunts (v236, dollars v237) — tableau d'amortissement, déblocage, échéances, remboursement anticipé,
@@ -19,7 +19,7 @@
 //   - chaque paiement : le capital sort au taux d'origine (valeur comptable proportionnelle),
 //     les intérêts et l'assurance sont convertis au taux du paiement ; la différence entre la
 //     valeur payée et la valeur comptable du capital est un écart de change RÉALISÉ (666 perte /
-//     766 gain) ; payé depuis le compte en dollars (5121), la sortie est valorisée au coût moyen ;
+//     766 gain) ; payé depuis le compte en dollars (5124), la sortie est valorisée au coût moyen ;
 //   - l'écart latent (dette encore ouverte) est seulement ESTIMÉ à un taux choisi, jamais
 //     comptabilisé (règle à valider par l'expert-comptable, comme pour les créances/dettes en devise).
 
@@ -40,13 +40,25 @@ const LOAN_METHODS = {
   capital: "Capital constant (échéance décroissante)",
   infine: "In fine (intérêts périodiques, capital à la fin)",
 };
-const LOAN_ACCOUNTS = {
+const LOAN_DEFS = {
   interest: { code: "6611", name: "Intérêts des emprunts et dettes", type: "Charge" },
-  accrued: { code: "1688", name: "Intérêts courus sur emprunts", type: "Passif" },
+  accrued: { code: "1688", name: "Intérêts courus sur emprunts", type: "Passif", variante: "gourdes" },
   penalty: { code: "668", name: "Autres charges financières (pénalités de remboursement anticipé)", type: "Charge" },
   fees: { code: "627", name: "Frais bancaires", type: "Charge" },
   insurance: { code: "616", name: "Assurances", type: "Charge" },
 };
+// Comptes résolus au moment de l'emploi, selon le plan de l'entreprise.
+const LOAN_ACCOUNTS = {
+  get interest() { return compteDef(LOAN_DEFS.interest); },
+  get accrued() { return compteDef(LOAN_DEFS.accrued, LOAN_DEFS.accrued.variante); },
+  get penalty() { return compteDef(LOAN_DEFS.penalty); },
+  get fees() { return compteDef(LOAN_DEFS.fees); },
+  get insurance() { return compteDef(LOAN_DEFS.insurance); },
+};
+// Intérêts courus : au PCN, 4821 (gourdes) ou 4822 (devises).
+const loanCompteCourus = (loan) => compteDef(LOAN_DEFS.accrued, loanIsFx(loan) ? "devises" : "gourdes");
+// Compte de capital de l'emprunt : au PCN, 4201 ou 4211 pour un tiers selon la devise ; 504 pour un associé.
+const loanCapital = (kind, currency) => compteDef({ code: LOAN_KINDS[kind].code, name: LOAN_KINDS[kind].name, type: "Passif" }, currency && currency !== "HTG" ? "devises" : "gourdes");
 const loanRound = (x) => Math.round((Number(x) + Number.EPSILON) * 100) / 100;
 const loanIsFx = (loan) => !!loan && !!loan.currency && loan.currency !== "HTG";
 // Valeur comptable restante (en gourdes) d'un emprunt en devise : valeur d'origine moins ce qui est déjà sorti.
@@ -269,7 +281,7 @@ function LoansPanel({ accounts, setAccounts, loans, setLoans, entries, setEntrie
     const missing = defs.filter((d) => !accounts.some((a) => a.code === d.code));
     if (missing.length) setAccounts((prev) => [...prev, ...missing.filter((d) => !prev.some((a) => a.code === d.code)).map((d) => ({ code: d.code, name: d.name, type: d.type }))]);
   };
-  const loanDef = (kind) => ({ code: LOAN_KINDS[kind].code, name: LOAN_KINDS[kind].name, type: "Passif" });
+  const loanDef = (kind, currency) => loanCapital(kind, currency);
   const lock = (date) => {
     if (isLocked(date, settings)) { showToast("La période comptable est clôturée jusqu'au " + settings.lockDate + " inclus : impossible d'enregistrer une opération à cette date."); return true; }
     return false;
@@ -291,7 +303,7 @@ function LoansPanel({ accounts, setAccounts, loans, setLoans, entries, setEntrie
     return { plan: loanFxSettle(loanBookRemaining(loan), sum.remaining, parts, rate), viaUsd: false, rate, total: T };
   };
   const fxLines = (loan, plan, cashAccount) => [
-    { account: loan.account, debit: plan.carry, credit: 0 },
+    { account: compteEcriture(loan.account, loanIsFx(loan) ? "devises" : "gourdes"), debit: plan.carry, credit: 0 },
     { account: LOAN_ACCOUNTS.interest.code, debit: plan.intV, credit: 0 },
     { account: LOAN_ACCOUNTS.insurance.code, debit: plan.insV, credit: 0 },
     { account: LOAN_ACCOUNTS.penalty.code, debit: plan.penV, credit: 0 },
@@ -342,7 +354,7 @@ function LoansPanel({ accounts, setAccounts, loans, setLoans, entries, setEntrie
     if (!form.alreadyRunning && lock(form.startDate)) return;
     const rows = loanBuildSchedule({ principal: v.principal, annualRate: v.rate, count: v.count, periodMonths: v.pm, firstDate: form.firstDate, method: form.method, grace: v.grace, insurance: v.insurance });
     const loanId = uid();
-    const defs = [loanDef(form.kind), LOAN_ACCOUNTS.interest, LOAN_ACCOUNTS.accrued];
+    const defs = [loanDef(form.kind, form.currency), LOAN_ACCOUNTS.interest, loanCompteCourus({ currency: form.currency })];
     if (v.fees > 0) defs.push(LOAN_ACCOUNTS.fees);
     if (v.insurance > 0) defs.push(LOAN_ACCOUNTS.insurance);
     ensureAccounts(defs);
@@ -356,17 +368,17 @@ function LoansPanel({ accounts, setAccounts, loans, setLoans, entries, setEntrie
         e = mkEntry(form.startDate, "Déblocage de l'emprunt — " + form.name.trim() + " — " + fmtFx(v.principal, form.currency) + " × " + fmtRate(v.fxRate), [
           { account: form.account, debit: recvHtg, credit: 0 },
           { account: LOAN_ACCOUNTS.fees.code, debit: feeHtg, credit: 0 },
-          { account: LOAN_KINDS[form.kind].code, debit: 0, credit: bookHtg },
+          { account: loanCapital(form.kind, form.currency).code, debit: 0, credit: bookHtg },
         ], { loanId, loanFx: { currency: form.currency, amount: v.principal, rate: v.fxRate } });
         if (form.account === FX_USD_ACCOUNT.code) {
-          e.fxc = { type: "buy", usd: loanRound(v.principal - v.fees), rate: v.fxRate, cost: recvHtg, commission: 0, source: LOAN_KINDS[form.kind].code };
+          e.fxc = { type: "buy", usd: loanRound(v.principal - v.fees), rate: v.fxRate, cost: recvHtg, commission: 0, source: loanCapital(form.kind, form.currency).code };
           ensureAccounts([FX_USD_ACCOUNT]);
         }
       } else {
         e = mkEntry(form.startDate, "Déblocage de l'emprunt — " + form.name.trim(), [
           { account: form.account, debit: loanRound(v.principal - v.fees), credit: 0 },
           { account: LOAN_ACCOUNTS.fees.code, debit: v.fees, credit: 0 },
-          { account: LOAN_KINDS[form.kind].code, debit: 0, credit: v.principal },
+          { account: loanCapital(form.kind, form.currency).code, debit: 0, credit: v.principal },
         ], { loanId });
       }
       disbEntryId = e.id;
@@ -376,7 +388,7 @@ function LoansPanel({ accounts, setAccounts, loans, setLoans, entries, setEntrie
       id: loanId, name: form.name.trim(), kind: form.kind, lender: form.lender.trim(), principal: v.principal, annualRate: v.rate,
       startDate: form.startDate, periodMonths: v.pm, method: form.method, grace: v.grace, insurance: v.insurance, fees: v.fees,
       ...(isFx ? { currency: form.currency, bookRate: v.fxRate, bookHtg } : {}),
-      account: LOAN_KINDS[form.kind].code, alreadyRunning: !!form.alreadyRunning, disbursed: !form.alreadyRunning, disbursementEntryId: disbEntryId,
+      account: loanCapital(form.kind, form.currency).code, alreadyRunning: !!form.alreadyRunning, disbursed: !form.alreadyRunning, disbursementEntryId: disbEntryId,
       firstRowStart: form.alreadyRunning ? loanAddMonths(form.firstDate, -v.pm) : form.startDate,
       rows, accruals: [], status: "encours", createdAt: new Date().toISOString(),
     }]);
@@ -396,7 +408,7 @@ function LoansPanel({ accounts, setAccounts, loans, setLoans, entries, setEntrie
     if (!loanValidDate(pay.date)) { showToast("Vérifiez la date du paiement."); return; }
     if (lock(pay.date)) return;
     if (!(row.total > 0)) { showToast("Cette échéance est à zéro : il n'y a rien à payer."); return; }
-    const baseDefs = [loanDef(loan.kind), LOAN_ACCOUNTS.interest, ...(row.insurance > 0 ? [LOAN_ACCOUNTS.insurance] : [])];
+    const baseDefs = [loanDef(loan.kind, loan.currency), LOAN_ACCOUNTS.interest, ...(row.insurance > 0 ? [LOAN_ACCOUNTS.insurance] : [])];
     const label = "Échéance " + row.n + "/" + loan.rows.filter((r) => r.type !== "anticipe").length + " — " + loan.name;
     let e, fxRow = {}, res = null;
     if (loanIsFx(loan)) {
@@ -409,7 +421,7 @@ function LoansPanel({ accounts, setAccounts, loans, setLoans, entries, setEntrie
     } else {
       ensureAccounts(baseDefs);
       e = mkEntry(pay.date, label, [
-        { account: loan.account, debit: row.capital, credit: 0 },
+        { account: compteEcriture(loan.account, loanIsFx(loan) ? "devises" : "gourdes"), debit: row.capital, credit: 0 },
         { account: LOAN_ACCOUNTS.interest.code, debit: row.interest, credit: 0 },
         { account: LOAN_ACCOUNTS.insurance.code, debit: row.insurance || 0, credit: 0 },
         { account: pay.account, debit: 0, credit: row.total },
@@ -464,13 +476,13 @@ function LoansPanel({ accounts, setAccounts, loans, setLoans, entries, setEntrie
     const aRate = accrRateOf(loan, accr);
     if (!(aRate > 0)) { showToast("Indiquez le taux de change du dollar à la date de clôture (ou enregistrez-le dans le module Devises)."); return; }
     const amount = loanIsFx(loan) ? loanRound(amountF * aRate) : amountF;
-    ensureAccounts([LOAN_ACCOUNTS.interest, LOAN_ACCOUNTS.accrued]);
+    ensureAccounts([LOAN_ACCOUNTS.interest, loanCompteCourus(loan)]);
     const next = loanAddDays(accr.date, 1);
     const e1 = mkEntry(accr.date, "Intérêts courus non échus — " + loan.name, [
-      { account: LOAN_ACCOUNTS.interest.code, debit: amount, credit: 0 }, { account: LOAN_ACCOUNTS.accrued.code, debit: 0, credit: amount },
+      { account: LOAN_ACCOUNTS.interest.code, debit: amount, credit: 0 }, { account: loanCompteCourus(loan).code, debit: 0, credit: amount },
     ], { loanId: loan.id });
     const e2 = mkEntry(next, "Extourne intérêts courus — " + loan.name, [
-      { account: LOAN_ACCOUNTS.accrued.code, debit: amount, credit: 0 }, { account: LOAN_ACCOUNTS.interest.code, debit: 0, credit: amount },
+      { account: loanCompteCourus(loan).code, debit: amount, credit: 0 }, { account: LOAN_ACCOUNTS.interest.code, debit: 0, credit: amount },
     ], { loanId: loan.id, reversalOf: e1.id });
     e1.cancelledBy = e2.id;
     setEntries((prev) => [...prev, e1, e2]);
@@ -509,7 +521,7 @@ function LoansPanel({ accounts, setAccounts, loans, setLoans, entries, setEntrie
     if (!(it >= 0) || !(pen >= 0)) { showToast("Vérifiez les montants."); return; }
     const total = loanRound(cap + it + pen);
     const earlyLabel = (early.total ? "Remboursement anticipé total" : "Remboursement anticipé partiel") + " — " + loan.name;
-    const baseDefs = [loanDef(loan.kind), LOAN_ACCOUNTS.interest, ...(pen > 0 ? [LOAN_ACCOUNTS.penalty] : [])];
+    const baseDefs = [loanDef(loan.kind, loan.currency), LOAN_ACCOUNTS.interest, ...(pen > 0 ? [LOAN_ACCOUNTS.penalty] : [])];
     let e, fxRow = {}, res = null;
     if (loanIsFx(loan)) {
       res = fxPlanFor(loan, { capital: cap, interest: it, penalty: pen }, early.account, early.date, early.rate);
@@ -520,7 +532,7 @@ function LoansPanel({ accounts, setAccounts, loans, setLoans, entries, setEntrie
     } else {
       ensureAccounts(baseDefs);
       e = mkEntry(early.date, earlyLabel, [
-        { account: loan.account, debit: cap, credit: 0 },
+        { account: compteEcriture(loan.account, loanIsFx(loan) ? "devises" : "gourdes"), debit: cap, credit: 0 },
         { account: LOAN_ACCOUNTS.interest.code, debit: it, credit: 0 },
         { account: LOAN_ACCOUNTS.penalty.code, debit: pen, credit: 0 },
         { account: early.account, debit: 0, credit: total },
@@ -557,7 +569,7 @@ function LoansPanel({ accounts, setAccounts, loans, setLoans, entries, setEntrie
   const lab = (t) => <label className="text-xs" style={{ color: "#8A8370" }}>{t}</label>;
   const treasurySelect = (value, onChange, tid, usd) => (
     <select value={value} onChange={(e) => onChange(e.target.value)} className={inp} style={bd} data-testid={tid}>
-      {(usd ? treasuryUsd : (treasury.length ? treasury : [{ code: "512", name: "Banque" }])).map((a) => <option key={a.code} value={a.code}>{a.code} — {a.name}</option>)}
+      {(usd ? treasuryUsd : (treasury.length ? treasury : [{ code: compteOperation("banque"), name: "Banque" }])).map((a) => <option key={a.code} value={a.code}>{a.code} — {a.name}</option>)}
     </select>
   );
 

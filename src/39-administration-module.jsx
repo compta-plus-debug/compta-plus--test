@@ -8,8 +8,13 @@
 //   resizeImage, resolveMembership, roleLabel, rpSave, supabase, todayStr, uid, useBackNav
 //   useEffect, useState
 //   compteOperation
+//   planComptableCourant, PLAN_COMPTABLE_PCN, MSG_OUVERTURE_PCN
 // @exports AdminModule
 // ═══ FIN DE L'EN-TÊTE ═══
+// Comptes d'une entreprise remise à zéro : ceux de SON plan comptable.
+const comptesDeDepart = (settings) => (settings && settings.planComptable === "pcn"
+  ? PLAN_COMPTABLE_PCN.filter((c) => c.postable).map((c) => ({ code: c.code, name: c.name, type: c.type }))
+  : DEFAULT_ACCOUNTS);
 function AdminModule({
   settings, setSettings, users, setUsers, currentUserEmail, companyId,
   accounts, entries, products, productImages, invoices, suppliers, purchases, movements, clients, auditLog,
@@ -63,6 +68,7 @@ function AdminModule({
 
   const runMigration = async () => {
     if (migRunning) return;
+    if (planComptableCourant() !== "actuel") { showToast(MSG_OUVERTURE_PCN); return; }
     if (isFutureDate(migDate)) { showToast("Impossible d'utiliser une date future pour le solde d'ouverture."); return; }
     if (isLocked(migDate, settings)) { showToast(`La période comptable est clôturée jusqu'au ${settings.lockDate} inclus.`); return; }
     const caisse = Number(migCaisse) || 0;
@@ -827,7 +833,7 @@ function AdminModule({
     if (sel.suppliers) setSuppliers(DEFAULT_SUPPLIERS);
     if (sel.employees) setEmployees([]);
     if (sel.stations) setSalesStations([]);
-    if (sel.accounts) setAccounts(DEFAULT_ACCOUNTS);
+    if (sel.accounts) setAccounts(comptesDeDepart(settings));
     // ÉTAPE 2 — écriture FORCÉE sur le serveur, avec un marqueur de réinitialisation : le serveur est remplacé tel quel
     // (sans fusion avec des éléments qu'un autre appareil y aurait ajoutés) et tout appareil resté ouvert avec d'anciennes
     // données reconnaît le marqueur, adopte l'état réinitialisé et n'écrit rien par-dessus (les données ne reviennent plus).
@@ -842,7 +848,7 @@ function AdminModule({
       if (sel.suppliers) forcer.push(["suppliers", DEFAULT_SUPPLIERS]);
       if (sel.employees) forcer.push(["employees", []]);
       if (sel.stations) forcer.push(["salesStations", []]);
-      if (sel.accounts) forcer.push(["accounts", DEFAULT_ACCOUNTS]);
+      if (sel.accounts) forcer.push(["accounts", comptesDeDepart(settings)]);
       if (typeof saveCategoryNow === "function") for (const [c, val] of forcer) { try { await saveCategoryNow(c, val, { forceReset: epoch }); } catch (e) { /* la vérification finale le signalera */ } }
     } catch (e) { /* la vérification finale le signalera */ }
     // ÉTAPE 3 — vérification directement sur le serveur : on attend que les suppressions soient enregistrées puis on relit.

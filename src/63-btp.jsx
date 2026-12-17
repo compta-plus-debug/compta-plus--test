@@ -19,16 +19,16 @@
 //  • avance de démarrage reçue : Débit caisse ou banque / Crédit 4191 ;
 //  • encaissement d'une situation : Débit caisse ou banque / Crédit 411 ;
 //  • retenue de garantie libérée : Débit caisse ou banque / Crédit 4117 ;
-//  • dépense : Débit 601 matériaux, 661 main-d'œuvre, 611 sous-traitance, 622 engins et matériel loué, 618 transport, 628 autres /
+//  • dépense : Débit 6012 matériaux, 6211 main-d'œuvre, 611 sous-traitance, 6135 engins et matériel loué, 6248 transport, 628 autres /
 //    Crédit caisse, banque ou 401 (à payer) ; règlement d'une dette : Débit 401 / Crédit caisse ou banque ;
 //  • toute annulation passe une écriture inverse.
-// Les comptes 706, 4117, 4191, 601, 661, 611, 622, 618 et 628 sont à confirmer avec l'expert-comptable.
+// Les comptes 706, 4117, 4191, 6012, 6211, 611, 6135, 6248 et 628 sont à confirmer avec l'expert-comptable.
 
-const BT_DEPENSES = [["materiaux", "Matériaux", "601"], ["maindoeuvre", "Main-d'œuvre (ouvriers, journaliers)", "661"], ["soustraitance", "Sous-traitance", "611"], ["engins", "Location d'engins et de matériel", "622"], ["transport", "Transport", "618"], ["autre", "Autres frais de chantier", "628"]];
+const BT_DEPENSES = [["materiaux", "Matériaux", "6012"], ["maindoeuvre", "Main-d'œuvre (ouvriers, journaliers)", "6211"], ["soustraitance", "Sous-traitance", "611"], ["engins", "Location d'engins et de matériel", "6135"], ["transport", "Transport", "6248"], ["autre", "Autres frais de chantier", "628"]];
 // v416 — compte réel d'une nature de dépense de chantier dans le plan en vigueur.
 // Les natures liées à une clé logique passent par compteOperation ; les autres n'ont pas de compte PCN :
 // en plan actuel, on garde le code ; en PCN, rien (la dépense n'est pas enregistrée).
-const BT_CLE_NATURE = { "601": "achats_materiaux_chantier", "611": "sous_traitance" };
+const BT_CLE_NATURE = { "6012": "achats_materiaux_chantier", "611": "sous_traitance" };
 const btCompteNature = (code) => (BT_CLE_NATURE[code] ? compteOperation(BT_CLE_NATURE[code]) : (planComptableCourant() === "actuel" ? code : null));
 const BT_ETATS = [["preparation", "En préparation"], ["encours", "En cours"], ["suspendu", "Suspendu"], ["termine", "Terminé"]];
 const BT_COMPTES = {
@@ -38,13 +38,13 @@ const BT_COMPTES = {
   "401": { name: "Fournisseurs", type: "Passif" },
   "405": { name: "T.C.A. à payer", type: "Passif" },
   "445": { name: "Taxe collectée sur ventes (TCA)", type: "Passif" },
-  "706": { name: "Travaux et prestations de services", type: "Produit" },
-  "601": { name: "Achats de matériaux de chantier", type: "Charge" },
-  "661": { name: "Main-d'œuvre de chantier", type: "Charge" },
+  "706": { name: "Prestations de services", type: "Produit" },
+  "6012": { name: "Achats de matériaux de chantier", type: "Charge" },
+  "6211": { name: "Main-d'œuvre de chantier", type: "Charge" },
   "611": { name: "Sous-traitance générale", type: "Charge" },
-  "622": { name: "Locations d'engins et de matériel", type: "Charge" },
-  "618": { name: "Transports de chantier", type: "Charge" },
-  "628": { name: "Autres frais de chantier", type: "Charge" },
+  "6135": { name: "Locations de matériel et d\'engins", type: "Charge" },
+  "6248": { name: "Transports de chantier", type: "Charge" },
+  "628": { name: "Autres charges externes", type: "Charge" },
   "512": { name: "Banque", type: "Actif" },
   "530": { name: "Caisse", type: "Actif" },
 };
