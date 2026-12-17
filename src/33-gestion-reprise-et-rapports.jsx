@@ -2,7 +2,7 @@
 // @module Gestion reprise et rapports
 // @depends BZ_ATT_MAX_COUNT, BzAttLink, BzCard, BzEmpty, asstApplyFix, bzDiffDays, bzExcelRead, bzFixDate
 //   bzNoAccent, bzNum, bzParseCSV, bzR, bzReadText, bzStoreAttachment, fmt, pjPickMark, todayStr, compteOperation
-//   uid, useMemo, useState, estCompteClient
+//   uid, useMemo, useState, estCompteClient, estCompteVente
 // @exports BzJustificatifs, BzRapportBanque, BzReprise
 // ═══ FIN DE L'EN-TÊTE ═══
 // K:REP:START
@@ -214,12 +214,12 @@ function repSalesBankReport({ entries, bankLines, from, to, windowDays }) {
   (entries || []).forEach((e) => {
     if (!act(e) || !inR(e.date)) return;
     const L = e.lines || [];
-    const rev = bzR(L.filter((l) => /^70/.test(l.account)).reduce((s, l) => s + (Number(l.credit) || 0) - (Number(l.debit) || 0), 0));
+    const rev = bzR(L.filter((l) => estCompteVente(l.account)).reduce((s, l) => s + (Number(l.credit) || 0) - (Number(l.debit) || 0), 0));
     if (rev !== 0) {
       sales.count++; sales.total = bzR(sales.total + rev);
       L.forEach((l) => {
         const d = bzR((Number(l.debit) || 0) - (Number(l.credit) || 0));
-        if (d <= 0 || /^70/.test(l.account)) return;
+        if (d <= 0 || estCompteVente(l.account)) return;
         if (l.account === compteOperation("banque")) sales.banque = bzR(sales.banque + d);
         else if (l.account === compteOperation("caisse")) sales.caisse = bzR(sales.caisse + d);
         else if (estCompteClient(l.account)) sales.credit = bzR(sales.credit + d);

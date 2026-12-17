@@ -92,7 +92,7 @@ function AchatModule({ cheques, setCheques, accounts, entries, setEntries, suppl
   useBackNav(tab, setTab, "achats");
   const chargeAccounts = accounts.filter((a) => a.type === "Charge");
   const accountName = (code) => accounts.find((a) => a.code === code)?.name || code;
-  const [form, setForm] = useBrouillon("achat-form", {
+  const [form, setForm] = useBrouillon("achat-form-v2", {
     date: todayStr(),
     supplierId: suppliers[0]?.id,
     label: "",
@@ -108,7 +108,8 @@ function AchatModule({ cheques, setCheques, accounts, entries, setEntries, suppl
   const effSupplierId = form.supplierId || suppliers[0]?.id;
   // Aucun compte de charge par défaut : le premier compte de la liste (7071 Marchandises) recevait
   // les loyers et autres achats divers sans que l'utilisateur le choisisse. Il faut le saisir.
-  const effAccount = form.account || "";
+  // Un achat de marchandise a son compte calculé à part : il n'est jamais écrit dans le formulaire,
+  // sinon il restait en place au retour sur « achat simple » (loyer enregistré en 7071).
   useEffect(() => {
     setForm((prev) => (prev.supplierId) ? prev : { ...prev, supplierId: suppliers[0]?.id });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -135,6 +136,10 @@ function AchatModule({ cheques, setCheques, accounts, entries, setEntries, suppl
   const [purchaseLines, setPurchaseLines] = useState([]); // [{ productId, qty, unitCost }]
   const [purchaseProductPick, setPurchaseProductPick] = useState("");
   const [purchaseFreight, setPurchaseFreight] = useState(""); // frais d'approche (transport, douane, manutention) répartis dans le coût des produits
+  const [editingPurchaseId, setEditingPurchaseId] = useState(null);
+  const effAccount = purchaseKind === "marchandise" && !editingPurchaseId
+    ? compteOperation(settings.stockValuationMethod === "actif" ? "stock_marchandises" : "achats_marchandises", purchaseProvenance === "importe" ? "B" : "A")
+    : form.account || "";
   const merchandiseProducts = (products || []).filter((p) => p.type === "marchandise");
   const purchaseLinesTotal = purchaseLines.reduce((s, l) => s + Number(l.qty || 0) * Number(l.unitCost || 0), 0);
   const purchaseFreightNum = Math.max(0, Number(purchaseFreight) || 0);
@@ -163,10 +168,9 @@ function AchatModule({ cheques, setCheques, accounts, entries, setEntries, suppl
   const removePurchaseLine = (productId) => setPurchaseLines((prev) => prev.filter((l) => l.productId !== productId));
   useEffect(() => {
     if (purchaseKind === "marchandise") {
-      const account = compteOperation(settings.stockValuationMethod === "actif" ? "stock_marchandises" : "achats_marchandises", purchaseProvenance === "importe" ? "B" : "A");
-      setForm((prev) => ({ ...prev, amount: purchaseGrandTotal > 0 ? String(Math.round(purchaseGrandTotal * 100) / 100) : "", account }));
+      setForm((prev) => ({ ...prev, amount: purchaseGrandTotal > 0 ? String(Math.round(purchaseGrandTotal * 100) / 100) : "" }));
     }
-  }, [purchaseKind, purchaseGrandTotal, settings.stockValuationMethod, purchaseProvenance]);
+  }, [purchaseKind, purchaseGrandTotal]);
   // Applique la réception aux produits concernés : quantité en stock augmentée, et
   // coût moyen pondéré recalculé — (ancien stock × ancien coût + qté reçue × coût
   // reçu) ÷ (ancien stock + qté reçue). Un stock à 0 ou négatif prend simplement le
@@ -194,7 +198,6 @@ function AchatModule({ cheques, setCheques, accounts, entries, setEntries, suppl
       return { ...p, stock: newStock, costPrice: newCost };
     }));
   };
-  const [editingPurchaseId, setEditingPurchaseId] = useState(null);
   const [editingSupplierId, setEditingSupplierId] = useState(null);
   const [achatFrom, setAchatFrom] = useState("");
   const [achatTo, setAchatTo] = useState("");
@@ -347,7 +350,7 @@ function AchatModule({ cheques, setCheques, accounts, entries, setEntries, suppl
         { category: "purchases", label: "fiche d'achat", isPresent: (arr) => arr.some((p) => p.id === purchaseId), buildNext: () => [...purchases, newPurchase] },
       ], { showToast, logAudit });
     }
-    setForm({ ...form, label: "", amount: "" });
+    setForm({ ...form, label: "", amount: "", account: "" });
     setTcaDeduct(""); setSupplierInvNo(""); setRetType("");
     setPurchaseLines([]); setPurchaseFreight(""); setPurchaseKind("simple");
     };
@@ -416,7 +419,7 @@ function AchatModule({ cheques, setCheques, accounts, entries, setEntries, suppl
 
   const cancelEditPurchase = () => {
     setEditingPurchaseId(null);
-    setForm({ ...form, label: "", amount: "" });
+    setForm({ ...form, label: "", amount: "", account: "" });
     setTcaDeduct(""); setSupplierInvNo(""); setRetType("");
   };
 

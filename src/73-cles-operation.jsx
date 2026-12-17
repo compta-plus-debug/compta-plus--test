@@ -2,7 +2,7 @@
 // @module Clés d'opération (plan comptable)
 // @depends planComptableCourant, PLAN_COMPTABLE_PCN
 // @exports CLES_OPERATION, compteOperation, cleDuCompteActuel, typeDuCompte, estCompteTresorerie, estCompteClient
-//   estCompteCharge, estCompteProduit
+//   estCompteCharge, estCompteProduit, estCompteVente
 
 // Table des clés logiques : chaque opération de l'application est désignée par une clé ; le compte réel
 // dépend du plan de l'entreprise (actuel ou PCN). Source des codes actuels : codes utilisés dans src/.
@@ -207,4 +207,10 @@ const estCompteProduit = (code) => {
   const t = typeDuCompte(code);
   if (t) return t === "Produit";
   return String(code || "").startsWith("7");
+};
+// Ventes (chiffre d'affaires) : 70x au plan actuel ; au PCN, 60x (ventes de marchandises) et 61x
+// (production vendue et prestations). Au PCN, 70x désigne des achats : ne jamais le compter en vente.
+const estCompteVente = (code) => {
+  const c = String(code || "");
+  return planComptableCourant() === "actuel" ? c.startsWith("70") : /^6[01]/.test(c);
 };
