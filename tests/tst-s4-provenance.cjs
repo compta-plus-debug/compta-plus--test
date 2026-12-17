@@ -17,6 +17,6 @@ check(/stockDonParGroupe/.test(src), "don non ventilé par provenance");
 check(/provenance: p\.provenance \|\| "local"/.test(src), "chargement produit sans provenance par défaut");
 check(/provenance: "local"/.test(src), "défaut local absent des nouveaux produits");
 check(/Provenance \(compte de vente et de stock\)/.test(src) && /value="importe"/.test(src), "sélecteur provenance absent du formulaire");
-check(!/"(707|370|607|6037|6238)"/.test(src.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n")), "code marchandise en dur restant");
+check(!/"(707|370|607|6037|6238)"/.test(src.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n").replace(/codeAffiche\("\d+"\)/g, "")), "code marchandise en dur restant");
 console.log(fails === 0 ? "TOUT PASSE — fails=0" : "fails=" + fails);
 process.exit(fails ? 1 : 0);

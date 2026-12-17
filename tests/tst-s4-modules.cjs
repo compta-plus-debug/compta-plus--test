@@ -15,7 +15,7 @@ for (const f of modules) {
   const lignes = fs.readFileSync(path.join(dossier, f), "utf8").split("\n");
   lignes.forEach((l, i) => {
     if (/^\s*\/\//.test(l)) return;
-    if (!CODES.test(l)) return;
+    if (!CODES.test(l.replace(/codeAffiche\("\d+"\)/g, ""))) return; // codeAffiche : libellé seulement
     if (EXCEPTIONS.some((r) => r.test(l))) return;
     check(false, `${f}:${i + 1} code en dur : ${l.trim().slice(0, 120)}`);
   });

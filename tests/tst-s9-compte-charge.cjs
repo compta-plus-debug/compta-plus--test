@@ -80,4 +80,15 @@ console.log(fails === 0 ? "fails=0 TOUT PASSE" : `fails=${fails}`);
   console.log(f4 === 0 ? "fails(v418)=0 TOUT PASSE" : `fails(v418)=${f4}`);
   if (f4) process.exitCode = 1;
 }
+// v419 — étapes 2 et 3 : comptes sectoriels et libellés selon le plan.
+{
+  const rd = (f) => fs.readFileSync(path.join(__dirname, "..", "src", f), "utf8");
+  const k = rd("73-cles-operation.jsx");
+  let f5 = 0;
+  const ok5 = (cond, msg) => { if (!cond) { f5++; console.log("ECHEC — " + msg); } else console.log("OK — " + msg); };
+  ok5(/const compteNature = /.test(k) && /const codeAffiche = /.test(k) && /const soldeStock = /.test(k), "clés : nature, code affiché, solde du stock");
+  ok5(["61-transport", "62-immobilier", "64-industries", "65-agriculture", "66-ong", "67-services"].every((n) => !/account: (def|rec)\[2\]/.test(rd(n + ".jsx"))), "secteurs : plus d'écriture avec le code brut");
+  console.log(f5 === 0 ? "fails(v419)=0 TOUT PASSE" : `fails(v419)=${f5}`);
+  if (f5) process.exitCode = 1;
+}
 process.exit(process.exitCode || (fails ? 1 : 0));
