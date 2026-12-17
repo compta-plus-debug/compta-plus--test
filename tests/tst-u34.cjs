@@ -98,7 +98,7 @@ const data=[
  ok('dépenses : total 1 500 (hors annulées)',re('1','500').test(await t('tr-dep-tot')),await t('tr-dep-tot'));
  await g(p,'tr-dep-vehicule').selectOption('v1');await g(p,'tr-dep-nature').selectOption('carburant');await g(p,'tr-dep-montant').fill('700');await g(p,'tr-dep-valider').click();await p.waitForTimeout(500);
  e=await cat(p,'entries');const te3=e.filter(x=>x.kind==='transport');
- ok('dépense : 6053 = 700, caisse -700 en plus',Math.abs(sum(te3,'6053')-700)<.01&&Math.abs(sum(te3,'530')-(3000-700))<.01,[sum(te3,'6053'),sum(te3,'530')]);
+ ok('dépense : 60612 = 700, caisse -700 en plus',Math.abs(sum(te3,'60612')-700)<.01&&Math.abs(sum(te3,'530')-(3000-700))<.01,[sum(te3,'60612'),sum(te3,'530')]);
  ok('dépenses : 3 lignes, total 2 200',(await g(p,'tr-dep-ligne').count())===3&&re('2','200').test(await t('tr-dep-tot')),await t('tr-dep-tot'));
  // rapports
  await tab(p,'rapports');

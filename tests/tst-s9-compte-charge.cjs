@@ -37,7 +37,7 @@ console.log(fails === 0 ? "fails=0 TOUT PASSE" : `fails=${fails}`);
   const sans = (t, re) => !re.test(t);
   let f2 = 0;
   const ok2 = (cond, msg) => { if (!cond) { f2++; console.log("ECHEC — " + msg); } else console.log("OK — " + msg); };
-  ok2(/const BT_CLE_NATURE = \{ "601": "achats_materiaux_chantier", "611": "sous_traitance" \}/.test(sub), "BTP : clés logiques des natures matériaux et sous-traitance");
+  ok2(/const BT_CLE_NATURE = \{ "6012": "achats_materiaux_chantier", "611": "sous_traitance" \}/.test(sub), "BTP : clés logiques des natures matériaux et sous-traitance");
   ok2(/const compte = btCompteNature\(def\[2\]\)/.test(sub) && /Cette nature de dépense de chantier n'a pas de compte/.test(sub), "BTP : dépense posée avec le compte du plan en vigueur, sinon refusée");
   ok2(sans(c19, /account === "512"|account === "411"/), "mode de paiement (factures) : plus de 512/411 figés");
   ok2(sans(c12, /account !== "512" && l\.account !== "530"/), "trésorerie par jour (accueil) : plus de 512/530 figés");

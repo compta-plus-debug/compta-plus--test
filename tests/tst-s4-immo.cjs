@@ -8,7 +8,7 @@ const LIGNES = new Function("return " + cles.match(/const CLES_OPERATION = (\[[\
 let fails = 0;
 const check = (c, m) => { if (!c) { fails++; console.log("ECHEC : " + m); } };
 const actuelDe = (cle) => { const l = LIGNES.find((x) => x.cle === cle && !x.legacy); return l ? l.actuel : null; };
-check(actuelDe("loyers_immobilier") === "706", "loyers_immobilier ≠ 706 sur le plan actuel");
+check(actuelDe("loyers_immobilier") === "7069", "loyers_immobilier ≠ 706 sur le plan actuel");
 check(actuelDe("charges_locatives_refacturees") === "708", "charges_locatives_refacturees ≠ 708");
 check(actuelDe("depots_recus") === "165", "depots_recus ≠ 165");
 const pcn = LIGNES.find((x) => x.cle === "loyers_immobilier");

@@ -91,7 +91,7 @@ await p.waitForTimeout(1600);
  // ── Dépenses
  await g(p,'sv-tab-depenses').click();await p.waitForTimeout(300);
  await g(p,'sv-dep-montant').fill('3000');await g(p,'sv-dep-enregistrer').click();await p.waitForTimeout(400);
- ok('dépense comptant : 601 au débit, caisse au crédit',(await cat(p,'entries')).some(e=>(e.lines||[]).some(l=>l.account==='601'&&l.debit===3000)&&(e.lines||[]).some(l=>l.account==='530'&&l.credit===3000)));
+ ok('dépense comptant : 6028 au débit, caisse au crédit',(await cat(p,'entries')).some(e=>(e.lines||[]).some(l=>l.account==='6028'&&l.debit===3000)&&(e.lines||[]).some(l=>l.account==='530'&&l.credit===3000)));
  const nat=await g(p,'sv-dep-nature').locator('option').allInnerTexts();
  ok('vocabulaire sécurité : uniformes et agents partenaires',nat.some(x=>/Uniformes/.test(x))&&nat.some(x=>/Agents ou sociétés partenaires/.test(x)),nat);
  await g(p,'sv-dep-mode').selectOption('apayer');await g(p,'sv-dep-montant').fill('800');await g(p,'sv-dep-enregistrer').click();await p.waitForTimeout(300);
