@@ -595,7 +595,7 @@ function LoansPanel({ accounts, setAccounts, loans, setLoans, entries, setEntrie
         <div className="bg-white rounded-lg p-6" style={{ border: "1px solid #E4DFD1" }} data-testid="loan-form">
           <div className="text-sm font-medium mb-1" style={{ color: "#152238" }}>Nouvel emprunt</div>
           <p className="text-xs mb-4" style={{ color: "#8A8370" }}>
-            Les écritures sont générées dans le plan comptable : emprunts bancaires au 164, prêts de tiers au 168, prêts d'associé au 455, intérêts au 6611. Le tableau de votre banque fait foi : vous pourrez corriger chaque ligne avant de la payer. Les emprunts en dollars sont suivis en USD ; la comptabilité reste en gourdes, avec les écarts de change réalisés à chaque paiement.
+            Les écritures sont générées dans le plan comptable : emprunts bancaires au {loanCapital("banque").code}, prêts de tiers au {loanCapital("tiers").code}, prêts d'associé au {loanCapital("associe").code}, intérêts au {LOAN_ACCOUNTS.interest.code}. Le tableau de votre banque fait foi : vous pourrez corriger chaque ligne avant de la payer. Les emprunts en dollars sont suivis en USD ; la comptabilité reste en gourdes, avec les écarts de change réalisés à chaque paiement.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2">{lab("Nom de l'emprunt")}<input data-testid="loan-name" className={inp} style={bd} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Ex : Prêt banque — camion" /></div>
@@ -693,7 +693,7 @@ function LoansPanel({ accounts, setAccounts, loans, setLoans, entries, setEntrie
 
             {accr && accr.loanId === loan.id && (
               <div className="mt-3 rounded p-3 text-xs" style={{ background: "#F7F4EA" }} data-testid="loan-accrual-form">
-                <div className="mb-2" style={{ color: "#7A7460" }}>À la clôture, constatez les intérêts courus mais non échus : une écriture au 6611 / 1688 à la date choisie, extournée automatiquement le lendemain.</div>
+                <div className="mb-2" style={{ color: "#7A7460" }}>À la clôture, constatez les intérêts courus mais non échus : une écriture au {LOAN_ACCOUNTS.interest.code} / {loanCompteCourus(loan).code} à la date choisie, extournée automatiquement le lendemain.</div>
                 <div className="flex flex-wrap items-end gap-3">
                   <div>{lab("Date de clôture")}<input type="date" data-testid="accr-date" className={inp} style={bd} value={accr.date} onChange={(e) => setAccr({ ...accr, date: e.target.value })} /></div>
                   {loanIsFx(loan) && <div>{lab("Taux de change à la clôture")}<input type="number" min="0" step="any" data-testid="accr-rate" className={inp + " text-right tabular"} style={{ ...bd, width: 120 }} value={accr.rate} placeholder={loanValidDate(accr.date) && fxRateOn(rates, loan.currency, accr.date) ? String(fxRateOn(rates, loan.currency, accr.date)) : "Taux"} onChange={(e) => setAccr({ ...accr, rate: e.target.value })} /></div>}

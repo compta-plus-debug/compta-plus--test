@@ -3,7 +3,7 @@
 // @depends CalendrierFiscalPanel, ComparatifPanel, DeclarationIRPanel, DeclarationTCAPanel, Download
 //   planComptableCourant
 //   EC_BALANCE_COLS, EC_JOURNAL_COLS, FileDown, GroupedTabNav, MENTION_EXPERT
-//   MENTION_EXPERT_COURTE, Printer, RetenuesPrestationsPanel, SimpleDonutChart, SimpleLineChart, compteOperation
+//   MENTION_EXPERT_COURTE, Printer, RetenuesPrestationsPanel, SimpleDonutChart, SimpleLineChart
 //   VersementsAnnuelsPanel, computeBalances, downloadEtatsFinanciersPDF, downloadTablePDF
 //   ecBalanceRows, ecCsv, ecDownloadCsv, ecJournalRows, fmt, loansTotals, monthLabel, rangModule
 //   todayStr, useBackNav, useMemo, useState, estCompteTresorerie
@@ -185,7 +185,7 @@ function BilanClasseView({ cur, prev }) {
 }
 
 // Classement des flux de trésorerie (méthode directe). Pour chaque écriture touchant
-// la caisse (530) ou la banque (512), la variation de trésorerie est répartie entre
+// un compte de trésorerie (caisse, banque, compte en devises), la variation de trésorerie est répartie entre
 // les trois catégories selon le compte de contrepartie de chaque ligne. La somme des
 // trois montants est toujours égale à la variation réelle de trésorerie de l'écriture.
 function fluxClassOf(code) {
@@ -623,15 +623,15 @@ function RapportsModule({ payslips, employees, suppliers, accounts, balances, in
       )}
 
       {tab === "fluxTresorerie" && (() => {
-        // Méthode directe : chaque mouvement touchant la caisse (530) ou la banque
-        // (512) est réparti selon le compte en contrepartie de chaque ligne (voir
+        // Méthode directe : chaque mouvement touchant un compte de trésorerie
+        // (voir estCompteTresorerie) est réparti selon le compte en contrepartie de chaque ligne (voir
         // fluxSplit) — immobilisations (2xx hors amortissements) et fournisseurs
         // d'immobilisations (404) → investissement ; capital, réserves, report,
         // emprunts (16x/17x) et comptes d'associés/dividendes (45x) → financement ;
         // tout le reste → exploitation. Purement une lecture des écritures déjà
         // enregistrées : aucune donnée n'est créée ni modifiée par cet écran.
         const cashMovement = (entry) =>
-          (entry.lines || []).reduce((s, l) => s + (l.account === compteOperation("caisse") || l.account === compteOperation("banque") ? Number(l.debit || 0) - Number(l.credit || 0) : 0), 0);
+          (entry.lines || []).reduce((s, l) => s + (estCompteTresorerie(l.account) ? Number(l.debit || 0) - Number(l.credit || 0) : 0), 0);
 
         const periodEntries = entries.filter((e) => (!fluxFrom || e.date >= fluxFrom) && (!fluxTo || e.date <= fluxTo) && cashMovement(e) !== 0);
         const buckets = { exploitation: [], investissement: [], financement: [] };
@@ -644,7 +644,7 @@ function RapportsModule({ payslips, employees, suppliers, accounts, balances, in
 
         const tresorerie = (upTo) => entries
           .filter((e) => (!upTo || e.date <= upTo))
-          .reduce((s, e) => s + (e.lines || []).reduce((s2, l) => s2 + ((l.account === compteOperation("caisse") || l.account === compteOperation("banque")) ? Number(l.debit || 0) - Number(l.credit || 0) : 0), 0), 0);
+          .reduce((s, e) => s + (e.lines || []).reduce((s2, l) => s2 + (estCompteTresorerie(l.account) ? Number(l.debit || 0) - Number(l.credit || 0) : 0), 0), 0);
         const tresorerieDebut = fluxFrom ? tresorerie(new Date(new Date(fluxFrom).getTime() - 86400000).toISOString().slice(0, 10)) : 0;
         const tresorerieFin = tresorerie(fluxTo || null);
 
