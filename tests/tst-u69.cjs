@@ -19,4 +19,8 @@ const card=(await txt()).split('Trésorerie (Banque + Caisse)')[1]||'';
 ok('tableau de bord : trésorerie 105 000',/105[ .,]?000/.test(card.slice(0,60)),card.slice(0,60));
 await p.getByText('Rapports et analyse',{exact:true}).first().click();await p.waitForTimeout(900);
 ok('rapports affichés sans erreur',errs.length===0,errs.slice(0,3));
+await p.getByText('Flux de trésorerie',{exact:true}).first().click();await p.waitForTimeout(700);
+const fx=await txt();const fin=(fx.split('Trésorerie en fin de période')[1]||'').slice(0,40);
+ok('flux : trésorerie de fin 105 000 (compte en devises compris)',/105[ .,]?000/.test(fin)&&!/-/.test(fin.slice(0,12)),fin);
+ok('flux : aucun écart de rapprochement',!/Écart de rapprochement/.test(fx),null);
 await b.close();console.log(fails===0?'fails=0 TOUT PASSE':'fails='+fails);process.exit(fails?1:0);})();
