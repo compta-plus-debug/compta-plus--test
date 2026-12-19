@@ -1016,7 +1016,7 @@ function ComptaModule({ accounts, setAccounts, entries, setEntries: setEntriesPr
       )}
 
       {tab === "immobilisations" && (
-        <ImmobilisationsPanel accounts={accounts} assets={assets} setAssets={setAssets} entries={entries} setEntries={setEntries} role={role} showToast={showToast} logAudit={logAudit} planTier={planTier} recordPendingRecommendation={recordPendingRecommendation} currentUserEmail={currentUserEmail} />
+        <ImmobilisationsPanel accounts={accounts} setAccounts={setAccounts} settings={settings} assets={assets} setAssets={setAssets} entries={entries} setEntries={setEntries} role={role} showToast={showToast} logAudit={logAudit} planTier={planTier} recordPendingRecommendation={recordPendingRecommendation} currentUserEmail={currentUserEmail} />
       )}
 
       {tab === "regularisations" && (

@@ -1,7 +1,7 @@
 // ═══ MODULE ═══
 // @module Rapports et bilans
 // @depends CalendrierFiscalPanel, ComparatifPanel, DeclarationIRPanel, DeclarationTCAPanel, Download
-//   planComptableCourant
+//   planComptableCourant, estCompteClient
 //   EC_BALANCE_COLS, EC_JOURNAL_COLS, FileDown, GroupedTabNav, MENTION_EXPERT
 //   MENTION_EXPERT_COURTE, Printer, RetenuesPrestationsPanel, SimpleDonutChart, SimpleLineChart
 //   VersementsAnnuelsPanel, computeBalances, downloadEtatsFinanciersPDF, downloadTablePDF
@@ -74,17 +74,33 @@ function bdAccountSection(a) {
   }
   return null;
 }
+// Placement d'un compte selon le SENS de son solde, sans compensation entre comptes :
+// - un compte de dette au solde débiteur (acompte versé, avance à un fournisseur, 407…) passe à l'actif ;
+// - un compte client au solde créditeur (avance reçue) passe au passif ;
+// - une banque au solde créditeur (découvert) passe au passif, en dettes financières ;
+//   une caisse négative reste à l'actif : elle signale une erreur de saisie, elle n'est pas compensée.
+// Renvoie { sec, solde, deplace } : rubrique de bilan et montant positif dans cette rubrique.
+function bdPlacement(a, bal) {
+  const sec = bdAccountSection(a);
+  const c = String(a.code);
+  const pcn = planComptableCourant() === "pcn";
+  const estBanque = pcn ? /^11/.test(c) : c.startsWith("512");
+  if (a.type === "Passif" && (sec === "dettesExpl" || sec === "dettesFin") && bal > 0.004) return { sec: "creances", solde: bal, deplace: true };
+  if (a.type === "Actif" && sec === "creances" && estCompteClient(c) && bal < -0.004) return { sec: "dettesExpl", solde: -bal, deplace: true };
+  if (a.type === "Actif" && sec === "treso" && estBanque && bal < -0.004) return { sec: "dettesFin", solde: -bal, deplace: true };
+  if (!sec) return { sec: null, solde: 0, deplace: false };
+  return { sec, solde: a.type === "Actif" ? bal : -bal, deplace: false };
+}
 // Bilan classé : chaque compte d'actif ou de passif tombe dans UNE seule rubrique,
 // si bien que les totaux sont identiques à ceux du bilan simplifié.
 function bilanClasse(accounts, balances, resultat) {
   const acc = { immo: [], amort: [], stocks: [], creances: [], treso: [], capitaux: [], provisions: [], dettesFin: [], dettesExpl: [] };
   accounts.forEach((a) => {
-    const sec = bdAccountSection(a);
-    if (!sec) return;
     const bal = balances[a.code] || 0;
-    const solde = a.type === "Actif" ? bal : -bal;
+    const { sec, solde, deplace } = bdPlacement(a, bal);
+    if (!sec) return;
     if (Math.round(solde * 100) === 0) return;
-    acc[sec].push({ code: a.code, name: a.name, solde });
+    acc[sec].push({ code: a.code, name: a.name + (deplace ? (sec === "creances" ? " (solde débiteur)" : sec === "dettesFin" ? " (découvert)" : " (solde créditeur)") : ""), solde });
   });
   const sum = (k) => acc[k].reduce((t, x) => t + x.solde, 0);
   const sums = {
@@ -192,9 +208,11 @@ function fluxClassOf(code) {
   const c = String(code);
   if (planComptableCourant() === "pcn") {
     if ((c.startsWith("3") && !c.startsWith("39")) || c.startsWith("4110")) return "investissement";
+    if ((c.startsWith("39") && !c.startsWith("397")) || c === "171" || c.startsWith("6851") || c.startsWith("7851")) return "investissement"; // cession : amortissements, créance, plus ou moins-value
     return /^(42|50|54|55|56|481)/.test(c) ? "financement" : "exploitation";
   }
   if ((c.startsWith("2") && !c.startsWith("28") && !c.startsWith("29")) || c.startsWith("404")) return "investissement";
+  if (c.startsWith("28") || c.startsWith("29") || c === "462" || c === "775" || c === "675") return "investissement"; // cession : amortissements, créance, prix et valeur comptable
   if (/^(10|11|12|13|14|16|17|45)/.test(c)) return "financement";
   return "exploitation";
 }
@@ -262,8 +280,17 @@ function RapportsModule({ payslips, employees, suppliers, accounts, balances, in
   const totalCharges = chargesAccounts.reduce((s, a) => s + a.solde, 0);
   const resultat = totalProduits - totalCharges;
 
-  const actifAccounts = accounts.filter((a) => a.type === "Actif").map((a) => ({ ...a, solde: balances[a.code] || 0 }));
-  const passifAccounts = accounts.filter((a) => a.type === "Passif").map((a) => ({ ...a, solde: -(balances[a.code] || 0) }));
+  // Placement par sens du solde (voir bdPlacement) : même règle que le bilan classé, donc mêmes totaux.
+  const placeSimple = (a) => bdPlacement(a, balances[a.code] || 0);
+  const versActif = (sec) => sec === "creances";
+  const actifAccounts = [
+    ...accounts.filter((a) => a.type === "Actif" && !placeSimple(a).deplace).map((a) => ({ ...a, solde: balances[a.code] || 0 })),
+    ...accounts.filter((a) => a.type === "Passif" && placeSimple(a).deplace && versActif(placeSimple(a).sec)).map((a) => ({ ...a, name: a.name + " (solde débiteur)", solde: balances[a.code] || 0 })),
+  ];
+  const passifAccounts = [
+    ...accounts.filter((a) => a.type === "Passif" && !placeSimple(a).deplace).map((a) => ({ ...a, solde: -(balances[a.code] || 0) })),
+    ...accounts.filter((a) => a.type === "Actif" && placeSimple(a).deplace).map((a) => ({ ...a, name: a.name + (placeSimple(a).sec === "dettesFin" ? " (découvert)" : " (solde créditeur)"), solde: placeSimple(a).solde })),
+  ];
   const capitauxAccounts = accounts.filter((a) => a.type === "Capitaux propres").map((a) => ({ ...a, solde: -(balances[a.code] || 0) }));
   const totalActif = actifAccounts.reduce((s, a) => s + a.solde, 0);
   const totalPassif = passifAccounts.reduce((s, a) => s + a.solde, 0) + capitauxAccounts.reduce((s, a) => s + a.solde, 0) + resultat;

@@ -181,6 +181,9 @@ const CLES_OPERATION = [
   { actuel: "7816", cle: "reprises_creances", libelle: "Ancien code — Reprises sur provisions cr\u00e9ances douteuses", pcn: "681", statut: "exact", note: "681 Revenus extraordinaires sur opérations de gestion de l'exercice.", legacy: true },
   { actuel: "7815", cle: "reprises_provisions_risques", libelle: "Reprises sur provisions pour risques", pcn: "681", statut: "exact", note: "681 Revenus extraordinaires sur opérations de gestion de l'exercice." },
   { actuel: "7817", cle: "reprises_stocks", libelle: "Reprises sur d\u00e9pr\u00e9ciations de stocks", pcn: "681", statut: "exact", note: "681 Revenus extraordinaires sur opérations de gestion de l'exercice." },
+  { actuel: "462", cle: "creances_cessions_immo", libelle: "Cr\u00e9ances sur cessions d'immobilisations", pcn: "171", statut: "exact", note: "171 Cr\u00e9ances sur cessions d'immobilisations." },
+  { actuel: "775", cle: "produits_cessions_actifs", libelle: "Produits des cessions d'\u00e9l\u00e9ments d'actif", pcn: "6851", statut: "exact", note: "6851 Revenus des cessions, immobilisations corporelles : au PCN la plus-value est inscrite nette (\u00e0 confirmer par l'expert-comptable)." },
+  { actuel: "675", cle: "valeur_comptable_cessions", libelle: "Valeurs comptables des \u00e9l\u00e9ments c\u00e9d\u00e9s", pcn: "7851", statut: "exact", note: "7851 Pertes des cessions, immobilisations corporelles : au PCN la moins-value est inscrite nette (\u00e0 confirmer par l'expert-comptable)." },
 ];
 
 // Code du plan actuel pour une clé (le plan actuel est le plan de référence des données existantes).

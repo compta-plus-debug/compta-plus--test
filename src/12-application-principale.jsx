@@ -2703,6 +2703,21 @@ function App() {
             {espace === "ecole" ? "Tableau de bord de l'établissement" : "Tableau de bord"}
           </button>
           )}
+          {!allowedModuleIds && (ESPACES_METIER.includes(espace) || espace === "impex") && (
+          <button
+            data-testid="menu-vue-financiere"
+            onClick={() => { setActive("vueFinanciere"); setMobileMenuOpen(false); }}
+            className="w-full flex items-center gap-3 px-5 py-3 text-sm transition-colors"
+            style={{
+              background: active === "vueFinanciere" ? "#1F3358" : "transparent",
+              color: active === "vueFinanciere" ? "#EFE9DD" : "#AEB8CE",
+              borderLeft: active === "vueFinanciere" ? "3px solid #C9A24B" : "3px solid transparent",
+            }}
+          >
+            <LayoutDashboard size={16} />
+            Vue d'ensemble financière
+          </button>
+          )}
           {!allowedModuleIds && groupId && isGroupOwner && (
           <button
             onClick={() => { setActive("groupdashboard"); setMobileMenuOpen(false); }}
@@ -2877,7 +2892,7 @@ function App() {
           </div>
         ) : (
         <>
-        {active === "dashboard" && (
+        {(active === "dashboard" || active === "vueFinanciere") && (
           <Dashboard
             kpis={kpis}
             chartData={chartData}
