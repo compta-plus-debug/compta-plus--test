@@ -2,7 +2,7 @@
 // @module Application principale
 // @depends APP_VERSION, AchatModule, deconnexionSecurisee, AdminMfaEnforcer, AdminModule, AgriModule, AnnouncementsBanner
 //   setComptesUtilises
-//   estCompteTresorerie
+//   estCompteTresorerie, estCompteCaisse
 //   setPlanComptableCourant, PCN_DISPONIBLE, compteOperation
 //   BZ_ACCOUNTS, Boxes, BtpModule, CRMModule, CURRENT_CURRENCY, CabinetSpace, CaisseBanqueModule
 //   CentreDeGestionModule, ComingSoon, ComptaModule, CreditCard, DEFAULT_ACCOUNTS, DEFAULT_CLIENTS
@@ -315,8 +315,21 @@ function App() {
     // volontaire (voir plus bas), on saute l'écran d'accueil général et on va
     // directement dans le bloc Entreprise, avec des données fraîchement relues —
     // pas l'état resté en mémoire depuis avant le rechargement.
-    try { return sessionStorage.getItem("compta_skip_landing") !== "1"; } catch (e) { return true; }
+    // Rechargement automatique (réseau revenu, onglet remis en mémoire par le téléphone) : si on avait déjà quitté l'écran
+    // des blocs dans cet onglet, on n'y retourne pas.
+    try { return sessionStorage.getItem("compta_skip_landing") !== "1" && sessionStorage.getItem("compta_landing_left") !== "1"; } catch (e) { return true; }
   });
+  const lastActiveAuDemarrageRef = React.useRef((() => { try { return sessionStorage.getItem("compta_last_active"); } catch (e) { return null; } })());
+  useEffect(() => {
+    try {
+      if (platformLanding) { sessionStorage.removeItem("compta_landing_left"); sessionStorage.removeItem("compta_last_active"); }
+      else {
+        sessionStorage.setItem("compta_landing_left", "1");
+        // Tant que le module d'avant le rechargement n'est pas rétabli, on ne l'écrase pas par l'accueil par défaut.
+        if (initialActiveSetRef.current || !lastActiveAuDemarrageRef.current) sessionStorage.setItem("compta_last_active", active);
+      }
+    } catch (e) {}
+  }, [platformLanding, active]);
   const [platformStats, setPlatformStats] = useState(null);
   const [showCreateCompanyForm, setShowCreateCompanyForm] = useState(false);
   const [newCompanyName, setNewCompanyName] = useState("");
@@ -556,14 +569,35 @@ function App() {
       if (val && val.id !== tabIdRef.current) setIsDuplicateTab(true);
     };
     window.addEventListener("storage", onStorage);
+    // Rechargement ou fermeture de la page : on libère le verrou tout de suite. Sans cela, le verrou restait
+    // actif jusqu'à 5 secondes et la page rechargée se prenait pour un second onglet (écran « déjà ouvert » à tort).
+    const releaseOnLeave = () => { const c = readOwner(); if (c && c.id === tabIdRef.current) { try { localStorage.removeItem(KEY); } catch (e) {} } };
+    window.addEventListener("pagehide", releaseOnLeave);
     return () => {
       clearInterval(heartbeat);
       window.removeEventListener("storage", onStorage);
+      window.removeEventListener("pagehide", releaseOnLeave);
       const current = readOwner();
       if (current && current.id === tabIdRef.current) localStorage.removeItem(KEY);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Reprise automatique : si le propriétaire du verrou n'a pas battu son pouls (toutes les 2 s) pendant plus de 3 s,
+  // son onglet est fermé ou rechargé : on prend la place sans rien demander. Un vrai second onglet, lui, garde l'écran.
+  useEffect(() => {
+    if (!isDuplicateTab) return;
+    const KEY = "compta-plus-active-tab";
+    const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } };
+    const first = read();
+    const t = setTimeout(() => {
+      const now = read();
+      if (!now || (first && now.id === first.id && now.ts === first.ts)) {
+        try { localStorage.setItem(KEY, JSON.stringify({ id: tabIdRef.current, ts: Date.now() })); } catch (e) {}
+        setIsDuplicateTab(false);
+      }
+    }, 3200);
+    return () => clearTimeout(t);
+  }, [isDuplicateTab]);
   const takeOverTab = () => {
     localStorage.setItem("compta-plus-active-tab", JSON.stringify({ id: tabIdRef.current, ts: Date.now() }));
     setIsDuplicateTab(false);
@@ -1112,7 +1146,9 @@ function App() {
           // le module demandé plutôt que sur le tableau de bord par défaut.
           try {
             const jumpTo = sessionStorage.getItem("compta_jump_to_module");
+            const lastActive = lastActiveAuDemarrageRef.current; // module où l'on était avant un rechargement
             if (jumpTo) { setActive(jumpTo); sessionStorage.removeItem("compta_jump_to_module"); }
+            else if (lastActive && sessionStorage.getItem("compta_landing_left") === "1") setActive(lastActive);
           } catch (e) {}
         }
         setCompanyHasPin(!!membership.hasSecurityPin);
@@ -1610,6 +1646,10 @@ function App() {
   const balances = useMemo(() => computeBalances(accounts, entries), [accounts, entries]);
   setComptesUtilises(entries); // continuité des anciens codes (voir 73)
   const kpis = useMemo(() => computeKpis(accounts, balances), [accounts, balances]);
+  // Alerte : caisse au solde négatif (une caisse physique ne peut pas l'être : sortie sans fonds ou date erronée).
+  // (sans useMemo : le plan comptable est fixé par un effet après le premier rendu, un cache garderait l'ancien plan)
+  const caissesNegatives = accounts.filter((a) => estCompteCaisse(a.code) && (balances[a.code] || 0) < -0.004).map((a) => ({ code: a.code, name: a.name, solde: balances[a.code] || 0 }));
+
 
   const chartData = useMemo(() => {
     const byMonth = {};
@@ -2913,6 +2953,7 @@ function App() {
             tresorerieJour={tresorerieJour}
             ventesJour={ventesJour}
             chargesRepartition={chargesRepartition}
+            caissesNegatives={caissesNegatives}
           />
         )}
         {active === "groupdashboard" && groupId && isGroupOwner && (

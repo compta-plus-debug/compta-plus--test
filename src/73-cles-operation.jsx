@@ -1,7 +1,7 @@
 // ═══ MODULE ═══
 // @module Clés d'opération (plan comptable)
 // @depends planComptableCourant, PLAN_COMPTABLE_PCN
-// @exports CLES_OPERATION, compteOperation, cleDuCompteActuel, typeDuCompte, estCompteTresorerie, estCompteClient
+// @exports CLES_OPERATION, compteOperation, cleDuCompteActuel, typeDuCompte, estCompteTresorerie, estCompteCaisse, estCompteClient
 //   estCompteCharge, estCompteProduit, estCompteVente
 //   compteNature, MSG_NATURE_SANS_COMPTE, codeAffiche, soldeStock, compteEcriture, compteDef, typeParClasse, setComptesUtilises, radicalCapitalAssocie, radicalDividendes, estCompteCapitalAssocie, estCompteDividendes, soldeReportANouveau, MSG_OUVERTURE_PCN
 
@@ -233,6 +233,13 @@ const estCompteTresorerie = (code) => {
   if (planComptableCourant() === "actuel") return c.startsWith("5");
   // Classe 10 (caisses), classe 11 (banques, y compris en devises) et 132 (chèques à encaisser).
   return c === compteOperation("cheques_a_encaisser") || /^1[01]\d{1,2}(\.\d+)?$/.test(c);
+};
+// Caisse seulement (pas la banque) : 530 au plan actuel ; 101, 102, 103 et 109 au PCN.
+// Sert à l'alerte de caisse négative : une caisse physique ne peut pas être négative.
+const estCompteCaisse = (code) => {
+  const c = String(code || "");
+  if (planComptableCourant() === "actuel") return /^530(\.\d+)?$/.test(c);
+  return /^10\d(\.\d+)?$/.test(c);
 };
 // Clients : 411 (plan actuel) ; 1311, 1312 et 1313 (PCN).
 const estCompteClient = (code) => {

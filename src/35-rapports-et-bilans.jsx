@@ -6,7 +6,7 @@
 //   MENTION_EXPERT_COURTE, Printer, RetenuesPrestationsPanel, SimpleDonutChart, SimpleLineChart
 //   VersementsAnnuelsPanel, computeBalances, downloadEtatsFinanciersPDF, downloadTablePDF
 //   ecBalanceRows, ecCsv, ecDownloadCsv, ecJournalRows, fmt, loansTotals, monthLabel, rangModule
-//   todayStr, useBackNav, useMemo, useState, estCompteTresorerie
+//   todayStr, useBackNav, useMemo, useState, estCompteTresorerie, estCompteCaisse
 // @exports BilanClasseView, RapportsModule, bilanClasse
 // ═══ FIN DE L'EN-TÊTE ═══
 function buildLedger(entries, accountCode, from, to) {
@@ -578,6 +578,11 @@ function RapportsModule({ payslips, employees, suppliers, accounts, balances, in
         </div>
       )}
 
+      {tab === "bilan" && accounts.filter((a) => estCompteCaisse(a.code) && (balances[a.code] || 0) < -0.004).map((a) => (
+        <div key={a.code} className="rounded-lg px-4 py-3 mb-3 text-sm" role="alert" data-testid="bilan-alerte-caisse" style={{ background: "#FFF4F0", border: "1px solid #E8B7A8", color: "#A6432F" }}>
+          Alerte — caisse négative : {a.code} — {a.name} ({fmt(balances[a.code] || 0)}). Elle reste à l'actif en négatif, sans compensation : vérifiez les sorties de caisse et leurs dates.
+        </div>
+      ))}
       {tab === "bilan" && (
         <div className="flex flex-wrap gap-2 mb-4" data-testid="bilan-toggle">
           <button onClick={() => setBilanView("simplifie")} className="px-3 py-1.5 rounded text-xs" style={bilanView === "simplifie" ? { background: "#152238", color: "#fff" } : { border: "1px solid #DDD6C4", color: "#152238" }}>Présentation simplifiée</button>
