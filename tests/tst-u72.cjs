@@ -19,7 +19,7 @@ for(const plan of ['pcn','actuel']){const pcn=plan==='pcn';
   await p.locator('[data-testid="cession-bien"]').selectOption('1750000000123');
   await p.locator('[data-testid="cession-date"]').fill('2026-12-01');
   await p.locator('[data-testid="cession-prix"]').fill(cas.prix);
-  await p.locator('[data-testid="cession-mode"]').selectOption('banque');
+  await p.locator('[data-testid="cession-mode"]').selectOption(process.env.MODE||'banque');
   const ap=(await p.locator('[data-testid="cession-apercu"]').innerText()).replace(/[\u00a0\u202f]/g,' ');
   const att=cas.n==='plus-value'?/40[ .,]?000.*plus-value.*30[ .,]?000/:/40[ .,]?000.*moins-value.*20[ .,]?000/;
   ok(plan+' '+cas.n+' : aperçu',att.test(ap),ap);
@@ -30,7 +30,7 @@ for(const plan of ['pcn','actuel']){const pcn=plan==='pcn';
   // écritures : lecture du journal
   await p.getByRole('button',{name:'Écritures',exact:true}).first().click();await p.waitForTimeout(600);
   const jt=(await p.evaluate(()=>document.body.innerText)).replace(/[\u00a0\u202f]/g,' ');
-  const codes=pcn?(cas.n==='plus-value'?['6851']:['7851']):['775','675'];
+  const codes=process.env.MODE==='creance'?(pcn?['171']:['462']):pcn?(cas.n==='plus-value'?['6851']:['7851']):['775','675'];
   ok(plan+' '+cas.n+' : comptes de cession au journal '+codes.join('/'),codes.every(c=>jt.includes(c)),jt.slice(0,300));
   ok(plan+' '+cas.n+' : aucune erreur de page',errs.length===0,errs.slice(0,3));
   await p.context().close().catch(()=>{});
