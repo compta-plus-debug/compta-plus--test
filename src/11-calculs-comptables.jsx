@@ -115,7 +115,7 @@ function computeKpis(accounts, balances) {
   const pcn = accounts.some((a) => a.code === "1111");
   const tresorerie = pcn
     ? accounts.filter((a) => a.type === "Actif" && (/^1[01]\d/.test(a.code) || a.code === "132")).reduce((s, a) => s + (balances[a.code] || 0), 0)
-    : (balances["512"] || 0) + (balances["530"] || 0);
+    : Object.keys(balances).filter((c) => String(c).startsWith("5")).reduce((s, c) => s + (balances[c] || 0), 0); // plan actuel : classe 5 entière (caisse, banques, compte en dollars, chèques), comme le tableau des flux
   return {
     produits,
     charges,
