@@ -147,7 +147,7 @@ function ImmobilisationsPanel({ accounts, setAccounts, settings, assets, setAsse
   // Plan actuel : prix en 775 et valeur comptable en 675 (méthode brute). PCN : seule la plus-value
   // (6851) ou la moins-value (7851) est inscrite, nette ; à confirmer par l'expert-comptable.
   const cedables = assets.filter((a) => !a.cededAt);
-  const cessionAsset = cedables.find((x) => x.id === cess.assetId) || null;
+  const cessionAsset = cedables.find((x) => String(x.id) === String(cess.assetId)) || null;
   const cessionApercu = (() => {
     if (!cessionAsset) return null;
     const accum = cessionAsset.accumulatedDepreciation || 0;
