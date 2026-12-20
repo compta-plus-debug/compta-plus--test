@@ -10,13 +10,13 @@ const fn=(f)=>new Function('return ('+f.toString()+')()');
 for(const plan of ['pcn','actuel']){const pcn=plan==='pcn';
  const A=pcn?{a:'3602',d:'396',bq:'1111'}:{a:'2183',d:'28183',bq:'512'};
  for(const cas of [{n:'plus-value',prix:'70000'},{n:'moins-value',prix:'20000'}]){
-  const asset={id:'a1',name:'Ordinateur',categoryLabel:'Matériel de bureau et informatique',assetAccount:'2183',depreciationAccount:'28183',acquisitionDate:'2026-01-01',originalValue:60000,usefulLifeYears:3,method:'lineaire',accumulatedDepreciation:20000,lastDepreciationDate:'2026-12-01',createdAt:'2026-01-01T10:00:00Z'};
+  const asset={id:1750000000123,name:'Ordinateur',categoryLabel:'Matériel de bureau et informatique',assetAccount:'2183',depreciationAccount:'28183',acquisitionDate:'2026-01-01',originalValue:60000,usefulLifeYears:3,method:'lineaire',accumulatedDepreciation:20000,lastDepreciationDate:'2026-12-01',createdAt:'2026-01-01T10:00:00Z'};
   const entries=[E(1,[[A.a,60000,0],[A.bq,0,60000]]),E(2,[[A.bq,100000,0],[pcn?'5412.1':'101',0,100000]]),E(3,[[pcn?'7424':'6811',20000,0],[A.d,0,20000]])];
   const accs=pcn?[...PCN,{code:'5412.1',name:'Capital',type:'Capitaux propres'}]:[...ACT,{code:'101',name:'Capital',type:'Capitaux propres'},{code:'6811',name:'Dotations',type:'Charge'}];
   const {p,errs}=await boot(b,{settings:{companyName:'Essai SA',currency:'HTG',planComptable:plan},primary:true,cats:{accounts:accs,entries,assets:[asset]},pageInit:new Function("try{localStorage.clear();sessionStorage.clear()}catch(e){}")});
   await p.getByText('Comptabilité',{exact:true}).first().click();await p.waitForTimeout(600);
   await p.getByRole('button',{name:'Immobilisations & Provisions',exact:true}).click();await p.waitForTimeout(500);
-  await p.locator('[data-testid="cession-bien"]').selectOption('a1');
+  await p.locator('[data-testid="cession-bien"]').selectOption('1750000000123');
   await p.locator('[data-testid="cession-date"]').fill('2026-12-01');
   await p.locator('[data-testid="cession-prix"]').fill(cas.prix);
   await p.locator('[data-testid="cession-mode"]').selectOption('banque');
