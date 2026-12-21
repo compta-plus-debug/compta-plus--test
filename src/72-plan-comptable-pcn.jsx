@@ -374,6 +374,9 @@ const PLAN_COMPTABLE_PCN = [
   { code: "20081", name: "Transport", type: "Actif", parent: "2008", postable: true },
   { code: "20082", name: "Commissions et courtages", type: "Actif", parent: "2008", postable: true },
   { code: "20083", name: "Assurance transport", type: "Actif", parent: "2008", postable: true },
+  { code: "20084", name: "Rémunérations des transitaires", type: "Actif", parent: "2008", postable: true },
+  { code: "20085", name: "Droit de douane", type: "Actif", parent: "2008", postable: true },
+  { code: "20086", name: "Droit consulaire", type: "Actif", parent: "2008", postable: true },
   { code: "37121", name: "Frais de prospection", type: "Actif", parent: "3712", postable: true },
   { code: "65051", name: "Sur opérations courantes", type: "Produit", parent: "6505", postable: true },
   { code: "65052", name: "Sur opérations en capital", type: "Produit", parent: "6505", postable: true },
@@ -384,7 +387,11 @@ const PLAN_COMPTABLE_PCN = [
   { code: "70253", name: "Emballages à usage mixte", type: "Charge", parent: "7025", postable: true },
   { code: "73472", name: "Amortissement – Brevets d’inventions", type: "Charge", parent: "7347", postable: true },
   { code: "75101", name: "Intérêts des emprunts et dettes", type: "Charge", parent: "7510", postable: true },
+  { code: "75102", name: "Intérêts des comptes courants", type: "Charge", parent: "7510", postable: true },
+  { code: "75103", name: "Intérêts des obligations", type: "Charge", parent: "7510", postable: true },
+  { code: "75104", name: "Intérêts des autres dettes", type: "Charge", parent: "7510", postable: true },
   { code: "75151", name: "Sur opérations courantes", type: "Charge", parent: "7515", postable: true },
+  { code: "75152", name: "Sur opérations en capital", type: "Charge", parent: "7515", postable: true },
 ];
 
 const PCN_POINTS_EN_ATTENTE = [
