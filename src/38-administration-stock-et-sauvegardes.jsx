@@ -82,7 +82,7 @@ function PlanComptablePanel({ settings, setSettings, entries, isPrimaryAdmin, sh
     if (!isPrimaryAdmin) { showToast("Seul l'administrateur principal peut enregistrer la validation de l'expert."); return; }
     if (valide && !expertNom.trim()) { showToast("Indiquez d'abord le nom de l'expert-comptable qui valide."); return; }
     const next = { ...validations };
-    codes.forEach((c) => { if (valide) next[c] = { par: expertNom.trim(), date: new Date().toISOString().slice(0, 10) }; else delete next[c]; });
+    codes.forEach((c) => { if (valide) next[c] = { par: expertNom.trim(), date: todayStr() }; else delete next[c]; });
     setSettings({ ...settings, pcnValidations: next, pcnExpertNom: expertNom.trim() || settings.pcnExpertNom || "" });
     logAudit("Administration", valide ? "Validation de comptes PCN par l'expert" : "Retrait de validation de comptes PCN", `${codes.length} compte(s) — ${expertNom.trim() || "—"}`);
     showToast(valide ? `${codes.length} compte(s) marqué(s) comme validés par l'expert.` : `${codes.length} compte(s) remis « À valider ».`);
@@ -99,7 +99,7 @@ function PlanComptablePanel({ settings, setSettings, entries, isPrimaryAdmin, sh
       if (setAccounts) setAccounts((prev) => [...chart, ...prev.filter((a) => !DEFAULT_ACCOUNTS.some((d) => d.code === a.code) && !chart.some((c) => c.code === a.code))]);
       if (setProducts) setProducts((prev) => prev.map((p) => p.type === "service" ? { ...p, account: compteOperation("prestations_services") } : p.type === "marchandise" ? { ...p, account: compteOperation("ventes_marchandises", p.provenance === "importe" ? "B_haiti" : "A_haiti") } : p));
     }
-    setSettings({ ...settings, planComptable: cible, ...(cible === "pcn" ? { pcnAvisAccuse: { date: new Date().toISOString() } } : {}) });
+    setSettings({ ...settings, planComptable: cible, ...(cible === "pcn" ? { pcnAvisAccuse: { date: todayStr() } } : {}) });
     logAudit("Administration", "Choix du plan comptable", `${nom(current)} → ${nom(cible)}${cible === "pcn" ? " (avis expert-comptable lu)" : ""}`);
     showToast(`Plan comptable : ${nom(cible)}.`);
   };
@@ -150,9 +150,9 @@ function PlanComptablePanel({ settings, setSettings, entries, isPrimaryAdmin, sh
               const def = PLAN_COMPTABLE_PCN.find((x) => x.code === c);
               const v = validations[c];
               return (
-                <div key={c} className="flex items-center justify-between gap-2 px-2 py-1 text-xs" style={{ borderBottom: "1px solid #F1EDE0" }}>
+                <div key={c} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 px-2 py-1.5 text-xs" style={{ borderBottom: "1px solid #F1EDE0" }}>
                   <span><b className="tabular">{c}</b> — {def ? def.name : "—"}</span>
-                  <span className="flex items-center gap-2">
+                  <span className="flex items-center gap-3 flex-wrap">
                     {v ? <span style={{ color: "#3F7D58" }}>Validé — {v.par} ({v.date})</span> : <span style={{ color: "#B5651D" }}>À valider</span>}
                     <button onClick={() => validerCodes([c], !v)} className="underline" style={{ color: "#152238" }}>{v ? "Retirer" : "Valider"}</button>
                   </span>

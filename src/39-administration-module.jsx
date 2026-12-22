@@ -1306,7 +1306,7 @@ function AdminModule({
                   Imputer l'écart aux bénéfices non répartis (550/551)
                 </button>
               )}
-              <div className="text-xs mt-3 p-2 rounded" style={{ background: "#fff", border: "1px solid #EEE9DA", color: "#152238" }}>{PCN_AVIS_EXPERT}</div>
+              <div className="text-xs mt-3" style={{ color: "#8A8370" }}>Les comptes complémentaires « À valider » se valident dans Administration, Plan comptable de l'entreprise.</div>
             </div>
           )}
 
