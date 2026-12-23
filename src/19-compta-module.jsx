@@ -227,6 +227,14 @@ function ComptaModule({ accounts, setAccounts, entries, setEntries: setEntriesPr
       byAccount[p.account] = (byAccount[p.account] || 0) + sub;
       linesHT += sub;
     }
+    // v431 : si une écriture de vente de même montant (créditant les comptes produits de cette facture) existe déjà sans être rattachée,
+    // la régénérer ferait un doublon : on refuse et on invite à la rattacher.
+    const comptesProduits = new Set(Object.keys(byAccount));
+    (inv.fees || []).forEach((f) => { if (f.account) comptesProduits.add(f.account); });
+    if (entries.some((e) => !e.invoiceId && !e.regeneratedFor && !isReversalEntry(e) && !e.cancelledBy && !dejaRattachees.has(e.id)
+      && Math.abs(sumDebit(e) - total) <= 0.05 && (e.lines || []).some((l) => (Number(l.credit) || 0) > 0 && comptesProduits.has(l.account)))) {
+      return { problem: "une écriture de vente de même montant existe déjà : rattachez-la à la facture au lieu de la régénérer" };
+    }
     const gDisc = Number(inv.globalDiscountAmount) || 0;
     if (gDisc > 0 && linesHT > 0) Object.keys(byAccount).forEach((acc) => { byAccount[acc] -= gDisc * (byAccount[acc] / linesHT); });
     (inv.fees || []).forEach((f) => { const amt = Number(f.amount) || 0; if (amt > 0 && f.account) byAccount[f.account] = (byAccount[f.account] || 0) + amt; });
