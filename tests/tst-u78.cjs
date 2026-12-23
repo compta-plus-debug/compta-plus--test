@@ -43,6 +43,7 @@ const open=async(p)=>{await p.getByText('Comptabilité',{exact:false}).first().c
  const {p,errs}=await boot(b,{settings:S,primary:true,cats:{invoices:[F29()],entries:[man,autre]}});await open(p);
  ok('D : alerte présente',/1 écart détecté/.test(await p.locator('body').innerText()));
  await p.getByRole('button',{name:'Voir le détail'}).click();await p.waitForTimeout(300);
+ ok('D : pas de bouton de régénération (risque de doublon de la vente saisie à la main)',(await g(p,'repair-missing-entries').count())===0&&/rattachez-la à la facture/.test(await p.locator('body').innerText()));
  await g(p,'attach-open').click();await p.waitForTimeout(200);
  const opts=await g(p,'attach-select').locator('option').allInnerTexts();
  ok('D : seule l\'écriture de 8 000 est proposée',opts.some(o=>/8[\s\u00a0\u202f.,]?000/.test(o))&&!opts.some(o=>/7[\s\u00a0\u202f.,]?000/.test(o)),opts);
@@ -58,4 +59,9 @@ const open=async(p)=>{await p.getByText('Comptabilité',{exact:false}).first().c
  const f=F29();f.linkedEntryIds=['e-man'];
  const {p}=await boot(b,{settings:S,primary:true,cats:{invoices:[f],entries:[man,rev]}});await open(p);
  ok('E : rattachement contrepassé → l\'écart réapparaît',/1 écart détecté/.test(await p.locator('body').innerText()));await p.close();}
+// F) invoice à crédit entièrement encaissée : l'écriture d'encaissement (même montant) ne bloque pas la régénération de la vente
+{const f=F29();f.payments=[{id:'p1',date:'2026-11-28',amount:8000,account:'530'}];f.status='payée';
+ const pay={id:'e-pay',date:'2026-11-28',createdAt:'x',label:'Encaissement F0029 — Jacques',lines:[{account:'530',debit:8000,credit:0},{account:'411',debit:0,credit:8000}]};
+ const {p}=await boot(b,{settings:S,primary:true,cats:{invoices:[f],entries:[pay]}});await open(p);
+ ok('F : régénération proposée (un encaissement n\'est pas une vente)',(await g(p,'repair-missing-entries').count())===1);await p.close();}
 await b.close();console.log(fails?('ÉCHECS '+fails):'TOUT PASSE');process.exit(fails?1:0)})();
